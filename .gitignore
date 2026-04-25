@@ -1,0 +1,23 @@
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RastaCamp Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --black:  #080808;
+      --gold:   #F5C518;
+      --green:  #1DB954;
+      --red:    #C0392B;
+      --white:  #F2EDE4;
+      --muted:  #666;
+      --border: #1e1e1e;
+      --card:   #0f0f0f;
+      --panel:  #111;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--black); color: var(--white); font-family: 'Syne', sans-serif; min-height: 100vh; display: flex; }
+
+    /* ── Sidebar ─────────────────────────────────────────────────────────── */
+    .sidebar {
+      width: 220px; flex-shrink: 0; background: var(--card);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .sidebar-logo {
+      padding: 1.5rem 1.5rem 1rem;
+      font-family: 'Playfair Display', serif; font-weight: 900; font-size: 1.1rem;
+      border-bottom: 1px solid var(--border); letter-spacing: -.02em;
+    }
+    .sidebar-logo span { color: var(--gold); }
+    .sidebar-label {
+      font-family: 'DM Mono', monospace; font-size: .55rem; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--muted); padding: 1.2rem 1.5rem .4rem;
+    }
+    .sidebar-nav { list-style: none; flex: 1; }
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: .65rem;
+      padding: .65rem 1.5rem; color: var(--muted); text-decoration: none;
+      font-size: .82rem; font-weight: 600; transition: color .15s, background .15s;
+      border-left: 2px solid transparent;
+    }
+    .sidebar-nav a:hover, .sidebar-nav a.active {
+      color: var(--white); background: rgba(255,255,255,.03);
+      border-left-color: var(--gold);
+    }
+    .sidebar-nav a.active { color: var(--gold); }
+    .sidebar-nav .icon { font-size: .9rem; width: 1rem; text-align: center; }
+    .sidebar-status {
+      padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+      font-family: 'DM Mono', monospace; font-size: .6rem; color: var(--green);
+      letter-spacing: .1em;
+    }
+    .sidebar-status span { display: block; color: var(--muted); margin-top: .2rem; }
+
+    /* ── Main ────────────────────────────────────────────────────────────── */
+    .main { flex: 1; overflow: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,8,8,.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: .9rem 2rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-title {
+      font-family: 'DM Mono', monospace; font-size: .7rem; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .btn {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .72rem;
+      letter-spacing: .08em; text-transform: uppercase; padding: .5rem 1.25rem;
+      border: none; cursor: pointer; transition: opacity .15s, transform .1s;
+    }
+    .btn:hover { opacity: .85; transform: translateY(-1px); }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-outline { background: none; color: var(--white); border: 1px solid var(--border); }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sm { padding: .32rem .8rem; font-size: .65rem; }
+
+    /* ── Page content ────────────────────────────────────────────────────── */
+    .page { padding: 2rem; display: none; }
+    .page.active { display: block; }
+
+    /* ── Stat cards ──────────────────────────────────────────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1px; background: var(--border); margin-bottom: 2rem; border: 1px solid var(--border); }
+    .stat-card { background: var(--card); padding: 1.5rem; }
+    .stat-n { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--gold); }
+    .stat-l { font-family: 'DM Mono', monospace; font-size: .58rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); margin-top: .3rem; }
+
+    /* ── Section header ──────────────────────────────────────────────────── */
+    .sec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .sec-title { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; }
+
+    /* ── Table ───────────────────────────────────────────────────────────── */
+    .table-wrap { border: 1px solid var(--border); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th {
+      font-family: 'DM Mono', monospace; font-size: .58rem; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--muted); padding: .75rem 1rem;
+      text-align: left; border-bottom: 1px solid var(--border); background: var(--card);
+    }
+    td { padding: .7rem 1rem; border-bottom: 1px solid #111; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .td-mono { font-family: 'DM Mono', monospace; font-size: .72rem; }
+    .td-icon { font-size: 1.3rem; }
+
+    /* ── Badges ──────────────────────────────────────────────────────────── */
+    .badge {
+      font-family: 'DM Mono', monospace; font-size: .55rem; letter-spacing: .1em;
+      text-transform: uppercase; padding: .18rem .5rem; border: 1px solid;
+      white-space: nowrap;
+    }
+
+    /* ── Progress bar ────────────────────────────────────────────────────── */
+    .pct-bar { width: 80px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .pct-fill { height: 100%; background: var(--gold); border-radius: 2px; }
+
+    /* ── Form elements ───────────────────────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .form-full { grid-column: 1/-1; }
+    .form-group { display: flex; flex-direction: column; gap: .4rem; }
+    label { font-family: 'DM Mono', monospace; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    input, select, textarea {
+      background: var(--card); border: 1px solid var(--border); color: var(--white);
+      font-family: 'DM Mono', monospace; font-size: .8rem; padding: .55rem .75rem;
+      outline: none; transition: border-color .15s; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+    select option { background: var(--card); }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── Modal ───────────────────────────────────────────────────────────── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); width: 560px;
+      max-width: 95vw; max-height: 90vh; overflow-y: auto; padding: 2rem;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .modal-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; }
+    .modal-close { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+    .modal-close:hover { color: var(--white); }
+    .modal-footer { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+
+    /* ── Provider cards ──────────────────────────────────────────────────── */
+    .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-bottom: 2rem; }
+    .provider-card { background: var(--card); padding: 1.5rem; }
+    .provider-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .provider-name { font-weight: 700; font-size: .95rem; }
+    .provider-url { font-family: 'DM Mono', monospace; font-size: .62rem; color: var(--muted); margin-bottom: .75rem; }
+    .provider-stat { font-family: 'DM Mono', monospace; font-size: .65rem; color: var(--muted); margin-top: .3rem; }
+    .dot-live   { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .dot-down   { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    .dot-unknown{ display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+
+    /* ── Meta editor ─────────────────────────────────────────────────────── */
+    .meta-row { display: grid; grid-template-columns: 200px 1fr; gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+    .meta-key { font-family: 'DM Mono', monospace; font-size: .68rem; color: var(--muted); padding: .65rem 1rem; background: var(--card); display: flex; align-items: center; }
+    .meta-val input { border: none; background: transparent; color: var(--white); font-family: 'DM Mono', monospace; font-size: .78rem; padding: .65rem 1rem; width: 100%; }
+    .meta-val input:focus { background: rgba(245,197,24,.04); outline: none; }
+
+    /* ── Toast ───────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 2000;
+      background: var(--card); border: 1px solid var(--border);
+      padding: .75rem 1.25rem; font-family: 'DM Mono', monospace; font-size: .72rem;
+      opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.ok   { border-color: var(--green); color: var(--green); }
+    #toast.err  { border-color: var(--red);   color: var(--red);   }
+
+    /* ── Login screen ────────────────────────────────────────────────────── */
+    #login-screen {
+      position: fixed; inset: 0; background: var(--black); z-index: 5000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-box {
+      width: 360px; border: 1px solid var(--border); background: var(--card); padding: 2.5rem;
+    }
+    .login-logo { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 1.5rem; margin-bottom: .5rem; }
+    .login-logo span { color: var(--gold); }
+    .login-sub { font-family: 'DM Mono', monospace; font-size: .62rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2rem; }
+    .login-err { color: var(--red); font-family: 'DM Mono', monospace; font-size: .68rem; margin-top: .75rem; display: none; }
+
+    @media (max-width: 700px) {
+      .sidebar { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Rasta<span>Camp</span></div>
+    <div class="login-sub">Studio Admin</div>
+    <div class="form-group">
+      <label>Admin Key</label>
+      <input type="password" id="login-key" placeholder="Enter admin key" autocomplete="current-password"/>
+    </div>
+    <div class="login-err" id="login-err">Invalid key</div>
+    <br/>
+    <button class="btn btn-gold" style="width:100%" onclick="doLogin()">Enter Studio</button>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">Rasta<span>Camp</span></div>
+  <div class="sidebar-label">Studio</div>
+  <ul class="sidebar-nav">
+    <li><a href="#" class="active" onclick="showPage('dashboard',this)"><span class="icon">◈</span> Dashboard</a></li>
+    <li><a href="#" onclick="showPage('apps',this)"><span class="icon">⚡</span> Apps</a></li>
+    <li><a href="#" onclick="showPage('ai',this)"><span class="icon">🧠</span> AI Providers</a></li>
+    <li><a href="#" onclick="showPage('settings',this)"><span class="icon">⚙</span> Settings</a></li>
+  </ul>
+  <div class="sidebar-status">
+    ◉ LIVE
+    <span id="sb-appcount">Loading...</span>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-right">
+      <a href="/" target="_blank" class="btn btn-outline btn-sm">↗ Public Site</a>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- ── Dashboard ───────────────────────────────────────────────────────── -->
+  <div class="page active" id="page-dashboard">
+    <div style="padding:2rem">
+      <div class="stat-grid" id="dash-stats"></div>
+      <div class="sec-header">
+        <div class="sec-title">Recent Apps</div>
+        <a href="#" onclick="showPage('apps')" class="btn btn-outline btn-sm">Manage All</a>
+      </div>
+      <div class="table-wrap">
+        <table id="dash-apps-table">
+          <thead><tr><th>App</th><th>Category</th><th>Status</th><th>Progress</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="sec-header" style="margin-top:2rem">
+        <div class="sec-title">Ecosystem Services</div>
+        <button class="btn btn-outline btn-sm" onclick="refreshEcosystem()">↻ Refresh</button>
+      </div>
+      <div id="ecosystem-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.75rem;margin-top:.75rem">
+        <div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;padding:.75rem">Checking services…</div>
+      </div>
+
+      <div class="sec-header" style="margin-top:2rem">
+        <div class="sec-title">Docker Containers</div>
+        <button class="btn btn-outline btn-sm" onclick="refreshDocker()">↻ Refresh</button>
+      </div>
+      <div id="docker-list" style="margin-top:.75rem">
+        <div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;padding:.75rem">Checking Docker…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Apps ────────────────────────────────────────────────────────────── -->
+  <div class="page" id="page-apps">
+    <div style="padding:2rem">
+      <div class="sec-header">
+        <div class="sec-title">Apps</div>
+        <button class="btn btn-gold" onclick="openAddApp()">+ Add App</button>
+      </div>
+      <div class="table-wrap">
+        <table id="apps-table">
+          <thead>
+            <tr>
+              <th>Icon</th><th>Name</th><th>Tagline</th><th>Category</th>
+              <th>Status</th><th>Pct</th><th>Visible</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="apps-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AI Providers ─────────────────────────────────────────────────────── -->
+  <div class="page" id="page-ai">
+    <div style="padding:2rem">
+      <div class="sec-header">
+        <div class="sec-title">AI Providers</div>
+        <button class="btn btn-outline" onclick="refreshProviders()">↺ Refresh</button>
+      </div>
+      <div class="provider-grid" id="provider-grid">
+        <div class="provider-card" style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;">
+          Loading provider status…
+        </div>
+      </div>
+      <div class="sec-header" style="margin-top:2rem">
+        <div class="sec-title">Usage — Last 7 Days</div>
+      </div>
+      <div class="stat-grid" id="usage-stats">
+        <div class="stat-card">
+          <div class="stat-n" id="usage-calls">—</div>
+          <div class="stat-l">API Calls</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-n" id="usage-cost">$—</div>
+          <div class="stat-l">Cost (USD)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-n" id="usage-esc">—</div>
+          <div class="stat-l">Escalations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-n" id="usage-latency">—ms</div>
+          <div class="stat-l">Avg Latency</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Settings ─────────────────────────────────────────────────────────── -->
+  <div class="page" id="page-settings">
+    <div style="padding:2rem">
+      <div class="sec-header">
+        <div class="sec-title">Studio Settings</div>
+        <button class="btn btn-gold" onclick="saveSettings()">Save Changes</button>
+      </div>
+      <div id="meta-editor" style="border:1px solid var(--border);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add / Edit App Modal ─────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="app-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="app-modal-title">Add App</div>
+      <button class="modal-close" onclick="closeModal('app-modal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>ID (slug, unique)</label>
+        <input id="f-id" placeholder="my-app"/>
+      </div>
+      <div class="form-group">
+        <label>Slug</label>
+        <input id="f-slug" placeholder="my-app"/>
+      </div>
+      <div class="form-group">
+        <label>Name</label>
+        <input id="f-name" placeholder="My App"/>
+      </div>
+      <div class="form-group">
+        <label>Icon (emoji)</label>
+        <input id="f-icon" placeholder="📦"/>
+      </div>
+      <div class="form-group form-full">
+        <label>Tagline</label>
+        <input id="f-tagline" placeholder="One-line description"/>
+      </div>
+      <div class="form-group form-full">
+        <label>Description</label>
+        <textarea id="f-desc" placeholder="Full description"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="f-category"></select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="live">Live</option>
+          <option value="beta">Beta</option>
+          <option value="active">Active</option>
+          <option value="progress" selected>In Progress</option>
+          <option value="concept">Concept</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Accent Color</label>
+        <input id="f-accent" placeholder="#F5C518"/>
+      </div>
+      <div class="form-group">
+        <label>Completion %</label>
+        <input id="f-pct" type="number" min="0" max="100" placeholder="0"/>
+      </div>
+      <div class="form-group">
+        <label>URL</label>
+        <input id="f-url" placeholder="https://"/>
+      </div>
+      <div class="form-group">
+        <label>GitHub URL</label>
+        <input id="f-github" placeholder="https://github.com/"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('app-modal')">Cancel</button>
+      <button class="btn btn-gold" id="app-modal-save" onclick="saveApp()">Add App</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let _token = localStorage.getItem('rc_token') ?? '';
+let _apps = [];
+let _categories = {};
+let _statuses = {};
+let _editingAppId = null;
+
+// ── Auth ─────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const key = document.getElementById('login-key').value.trim();
+  const r = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key }),
+  });
+  if (r.ok) {
+    const d = await r.json();
+    _token = d.token;
+    localStorage.setItem('rc_token', _token);
+    document.getElementById('login-screen').style.display = 'none';
+    init();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+  }
+}
+
+document.getElementById('login-key').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+async function doLogout() {
+  await api('/api/auth/logout', 'POST');
+  localStorage.removeItem('rc_token');
+  location.reload();
+}
+
+async function checkAuth() {
+  if (!_token) return false;
+  const r = await fetch('/api/apps', { headers: { Authorization: `Bearer ${_token}` } });
+  return r.ok;
+}
+
+// ── API helper ───────────────────────────────────────────────────────────────
+async function api(url, method = 'GET', body = null) {
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${_token}`,
+    },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function showPage(id, linkEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  const page = document.getElementById(`page-${id}`);
+  if (page) page.classList.add('active');
+  if (linkEl) linkEl.classList.add('active');
+  document.getElementById('topbar-title').textContent = {
+    dashboard: 'Dashboard',
+    apps: 'Apps',
+    ai: 'AI Providers',
+    settings: 'Settings',
+  }[id] ?? id;
+
+  if (id === 'apps')     renderAppsTable();
+  if (id === 'ai')       refreshProviders();
+  if (id === 'settings') loadSettings();
+  return false;
+}
+
+// ── Modal ────────────────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+async function init() {
+  const { data } = await api('/api/sections.json');
+  _apps       = data.apps       ?? [];
+  _categories = data.categories ?? {};
+  _statuses   = data.statuses   ?? {};
+  populateCategorySelect();
+  renderDashboard();
+}
+
+function populateCategorySelect() {
+  const sel = document.getElementById('f-category');
+  sel.innerHTML = Object.entries(_categories)
+    .map(([id, c]) => `<option value="${id}">${c.label}</option>`)
+    .join('');
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const byStatus = {};
+  for (const s of Object.keys(_statuses)) byStatus[s] = 0;
+  for (const a of _apps) byStatus[a.status] = (byStatus[a.status] ?? 0) + 1;
+
+  const statsEl = document.getElementById('dash-stats');
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-n">${_apps.length}</div><div class="stat-l">Total Apps</div></div>
+    ${Object.entries(_statuses).map(([id, s]) =>
+      `<div class="stat-card">
+        <div class="stat-n" style="color:${s.color}">${byStatus[id] ?? 0}</div>
+        <div class="stat-l">${s.label}</div>
+      </div>`
+    ).join('')}
+  `;
+
+  document.getElementById('sb-appcount').textContent = `${_apps.length} apps`;
+
+  const tbody = document.querySelector('#dash-apps-table tbody');
+  const recent = _apps.slice(0, 8);
+  tbody.innerHTML = recent.map(a => {
+    const cat = _categories[a.category];
+    const st  = _statuses[a.status];
+    return `<tr>
+      <td class="td-icon">${a.icon}</td>
+      <td><strong>${a.name}</strong><br/><span style="color:var(--muted);font-size:.72rem">${a.tagline}</span></td>
+      <td><span style="color:${cat?.color ?? '#666'};font-family:'DM Mono',monospace;font-size:.68rem">${cat?.label ?? a.category}</span></td>
+      <td><span class="badge" style="color:${st?.color ?? '#666'};border-color:${st?.color ?? '#333'}">${st?.label ?? a.status}</span></td>
+      <td><div class="pct-bar"><div class="pct-fill" style="width:${a.pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Apps Table ───────────────────────────────────────────────────────────────
+async function renderAppsTable() {
+  const { data } = await api('/api/apps');
+  _apps = data;
+
+  const tbody = document.getElementById('apps-tbody');
+  tbody.innerHTML = data.map(a => {
+    const st = _statuses[a.status];
+    return `<tr>
+      <td class="td-icon">${a.icon}</td>
+      <td>
+        <strong>${a.name}</strong>
+        <div class="td-mono" style="color:var(--muted)">${a.slug}</div>
+      </td>
+      <td style="max-width:220px;font-size:.78rem;color:#888">${a.tagline}</td>
+      <td class="td-mono" style="font-size:.68rem;color:var(--muted)">${_categories[a.category]?.label ?? a.category}</td>
+      <td><span class="badge" style="color:${st?.color ?? '#666'};border-color:${st?.color ?? '#333'}">${st?.label ?? a.status}</span></td>
+      <td>
+        <div class="pct-bar"><div class="pct-fill" style="width:${a.pct}%"></div></div>
+        <div class="td-mono" style="font-size:.6rem;color:var(--muted);margin-top:.2rem">${a.pct}%</div>
+      </td>
+      <td>
+        <span style="color:${a.visible ? 'var(--green)' : 'var(--muted)'}">
+          ${a.visible ? '●' : '○'}
+        </span>
+      </td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openEditApp('${a.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" style="margin-left:.25rem" onclick="deleteApp('${a.id}')">Hide</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Add / Edit App ───────────────────────────────────────────────────────────
+function openAddApp() {
+  _editingAppId = null;
+  document.getElementById('app-modal-title').textContent = 'Add App';
+  document.getElementById('app-modal-save').textContent  = 'Add App';
+  document.getElementById('f-id').disabled = false;
+  ['id','slug','name','icon','tagline','desc','accent','pct','url','github'].forEach(k => {
+    const el = document.getElementById(`f-${k}`);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-pct').value   = '0';
+  document.getElementById('f-icon').value  = '📦';
+  document.getElementById('f-accent').value = '#F5C518';
+  openModal('app-modal');
+}
+
+function openEditApp(id) {
+  const app = _apps.find(a => a.id === id);
+  if (!app) return;
+  _editingAppId = id;
+  document.getElementById('app-modal-title').textContent = 'Edit App';
+  document.getElementById('app-modal-save').textContent  = 'Save Changes';
+  document.getElementById('f-id').value      = app.id;
+  document.getElementById('f-id').disabled   = true;
+  document.getElementById('f-slug').value    = app.slug;
+  document.getElementById('f-name').value    = app.name;
+  document.getElementById('f-icon').value    = app.icon;
+  document.getElementById('f-tagline').value = app.tagline;
+  document.getElementById('f-desc').value    = app.description;
+  document.getElementById('f-category').value = app.category;
+  document.getElementById('f-status').value  = app.status;
+  document.getElementById('f-accent').value  = app.accent;
+  document.getElementById('f-pct').value     = app.pct;
+  document.getElementById('f-url').value     = app.url;
+  document.getElementById('f-github').value  = app.github_url;
+  openModal('app-modal');
+}
+
+async function saveApp() {
+  const payload = {
+    id:          document.getElementById('f-id').value.trim(),
+    slug:        document.getElementById('f-slug').value.trim(),
+    name:        document.getElementById('f-name').value.trim(),
+    icon:        document.getElementById('f-icon').value.trim(),
+    tagline:     document.getElementById('f-tagline').value.trim(),
+    description: document.getElementById('f-desc').value.trim(),
+    category:    document.getElementById('f-category').value,
+    status:      document.getElementById('f-status').value,
+    accent:      document.getElementById('f-accent').value.trim(),
+    pct:         parseInt(document.getElementById('f-pct').value) || 0,
+    url:         document.getElementById('f-url').value.trim(),
+    github_url:  document.getElementById('f-github').value.trim(),
+    visible:     1,
+  };
+
+  let result;
+  if (_editingAppId) {
+    result = await api(`/api/apps/${_editingAppId}`, 'PUT', payload);
+  } else {
+    result = await api('/api/apps', 'POST', payload);
+  }
+
+  if (result.ok) {
+    toast(_editingAppId ? '✓ App updated' : '✓ App added');
+    closeModal('app-modal');
+    renderAppsTable();
+  } else {
+    toast(result.data?.error ?? 'Error saving app', 'err');
+  }
+}
+
+async function deleteApp(id) {
+  if (!confirm('Hide this app from the public site?')) return;
+  const result = await api(`/api/apps/${id}`, 'DELETE');
+  if (result.ok) {
+    toast('✓ App hidden');
+    renderAppsTable();
+  } else {
+    toast('Error hiding app', 'err');
+  }
+}
+
+// ── AI Providers ─────────────────────────────────────────────────────────────
+async function refreshProviders() {
+  const grid = document.getElementById('provider-grid');
+  grid.innerHTML = '<div class="provider-card" style="color:var(--muted);font-family:\'DM Mono\',monospace;font-size:.72rem;">Checking providers…</div>';
+
+  const { ok, data } = await api('/api/ai/providers');
+  if (!ok) {
+    grid.innerHTML = '<div class="provider-card" style="color:var(--muted);font-size:.78rem;">AI provider API not yet available (Phase 3)</div>';
+    return;
+  }
+
+  grid.innerHTML = data.map(p => {
+    const dotClass = p.available ? 'dot-live' : (p.error ? 'dot-down' : 'dot-unknown');
+    const models   = p.models?.slice(0, 3).map(m => `<div class="provider-stat">· ${m.name}</div>`).join('') ?? '';
+    const more     = p.models?.length > 3 ? `<div class="provider-stat">+ ${p.models.length - 3} more</div>` : '';
+    return `<div class="provider-card">
+      <div class="provider-header">
+        <div class="provider-name">${p.id}</div>
+        <span class="${dotClass}"></span>
+      </div>
+      <div class="provider-url">${p.url}</div>
+      ${p.available
+        ? `<div class="provider-stat" style="color:var(--green)">● Online · ${p.latency_ms ?? '?'}ms</div>${models}${more}`
+        : `<div class="provider-stat" style="color:var(--red)">✗ ${p.error ?? 'Not available'}</div>`
+      }
+    </div>`;
+  }).join('');
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+let _metaCache = {};
+
+async function loadSettings() {
+  const { data } = await api('/api/studio');
+  _metaCache = data;
+  const editor = document.getElementById('meta-editor');
+  editor.innerHTML = Object.entries(data).map(([k, v]) => `
+    <div class="meta-row">
+      <div class="meta-key">${k}</div>
+      <div class="meta-val"><input data-key="${k}" value="${v.replace(/"/g,'&quot;')}" /></div>
+    </div>
+  `).join('');
+}
+
+async function saveSettings() {
+  const inputs = document.querySelectorAll('#meta-editor input[data-key]');
+  const body = {};
+  inputs.forEach(inp => { body[inp.dataset.key] = inp.value; });
+  const { ok } = await api('/api/studio', 'PUT', body);
+  toast(ok ? '✓ Settings saved' : 'Error saving settings', ok ? 'ok' : 'err');
+}
+
+// ── Ecosystem Status ──────────────────────────────────────────────────────────
+let _ecoInterval = null;
+
+async function refreshEcosystem() {
+  const grid = document.getElementById('ecosystem-grid');
+  const { ok, data } = await api('/api/ecosystem/status');
+  if (!ok) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:.72rem;font-family:\'DM Mono\',monospace;padding:.75rem">Ecosystem API unavailable</div>';
+    return;
+  }
+  grid.innerHTML = data.map(svc => {
+    const dotColor = svc.online ? 'var(--green)' : 'var(--red)';
+    const dotChar  = svc.online ? '●' : '○';
+    const latency  = svc.online ? `${svc.latency}ms` : (svc.error ?? 'unreachable');
+    return `<div class="provider-card">
+      <div class="provider-header">
+        <div class="provider-name">${svc.name}</div>
+        <span style="color:${dotColor};font-size:.7rem">${dotChar}</span>
+      </div>
+      <div class="provider-url">:${svc.port}</div>
+      <div class="provider-stat" style="color:${dotColor}">${svc.online ? `● Online · ${latency}` : `✗ ${latency}`}</div>
+    </div>`;
+  }).join('');
+}
+
+async function refreshDocker() {
+  const el = document.getElementById('docker-list');
+  const { ok, data } = await api('/api/ecosystem/docker');
+  if (!ok || data.error) {
+    el.innerHTML = `<div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;padding:.75rem">${data?.error ?? 'Docker not available'}</div>`;
+    return;
+  }
+  if (!data.containers?.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-family:\'DM Mono\',monospace;font-size:.72rem;padding:.75rem">No containers found</div>';
+    return;
+  }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Image</th><th>Status</th><th>Ports</th></tr></thead>
+    <tbody>${data.containers.map(c => {
+      const running = c.status.toLowerCase().startsWith('up');
+      const color   = running ? 'var(--green)' : 'var(--muted)';
+      return `<tr>
+        <td style="font-family:'DM Mono',monospace;font-size:.72rem">${c.name}</td>
+        <td style="color:var(--muted);font-size:.72rem">${c.image}</td>
+        <td style="color:${color};font-size:.72rem">${c.status}</td>
+        <td style="color:var(--muted);font-size:.68rem;max-width:200px;overflow:hidden;text-overflow:ellipsis">${c.ports || '—'}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+(async () => {
+  if (_token && await checkAuth()) {
+    document.getElementById('login-screen').style.display = 'none';
+    init();
+    refreshEcosystem();
+    refreshDocker();
+    _ecoInterval = setInterval(() => { refreshEcosystem(); refreshDocker(); }, 30000);
+  }
+})();
+</script>
+</body>
+</html>

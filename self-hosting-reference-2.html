@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RastaCamp · Self-Hosting Reference v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:      #070709;
+      --surface: #0C0C10;
+      --card:    #0F0F14;
+      --card2:   #121218;
+      --border:  #1A1A24;
+      --border2: #242430;
+      --gold:    #F5C518;
+      --green:   #1DB954;
+      --cyan:    #00D4FF;
+      --red:     #E04040;
+      --purple:  #9B7FEA;
+      --white:   #EAE8F0;
+      --muted:   #52506A;
+      --dim:     #2A2838;
+      --mono:    'DM Mono', monospace;
+      --serif:   'Playfair Display', serif;
+      --sans:    'Syne', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--white); font-family: var(--sans); overflow-x: hidden; cursor: none; }
+
+    /* ── CURSOR ── */
+    .cur { position:fixed;width:8px;height:8px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .12s,background .15s; }
+    .cur-ring { position:fixed;width:28px;height:28px;border:1px solid var(--gold);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:.4;transition:border-color .2s; }
+
+    /* ── NOISE TEXTURE ── */
+    body::before { content:'';position:fixed;inset:0;pointer-events:none;z-index:998;opacity:.22;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"); }
+
+    /* ── LAYOUT ── */
+    .layout { display:grid;grid-template-columns:240px 1fr;min-height:100vh; }
+
+    /* ── SIDEBAR ── */
+    aside {
+      position:sticky;top:0;height:100vh;overflow-y:auto;
+      background:var(--surface);border-right:1px solid var(--border);
+      padding:1.5rem 0;display:flex;flex-direction:column;
+      scrollbar-width:thin;scrollbar-color:var(--border2) transparent;
+    }
+    .sb-logo { padding:0 1.25rem 1.5rem;border-bottom:1px solid var(--border);margin-bottom:.75rem; }
+    .sb-logo-name { font-family:var(--serif);font-weight:900;font-size:1.1rem;letter-spacing:-.01em; }
+    .sb-logo-name span { color:var(--gold); }
+    .sb-logo-sub { font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:.3rem; }
+    .sb-section { padding:.5rem 1.25rem .2rem;font-family:var(--mono);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:.6rem; }
+    .sb-link {
+      display:flex;align-items:center;gap:.6rem;
+      padding:.38rem 1.25rem;color:var(--muted);text-decoration:none;
+      font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;
+      border-left:2px solid transparent;transition:all .15s;
+    }
+    .sb-link:hover { color:var(--white);background:rgba(255,255,255,.02); }
+    .sb-link.active { color:var(--gold);border-left-color:var(--gold);background:rgba(245,197,24,.04); }
+    .sb-link .dot { width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0; }
+    .sb-ver { margin-top:auto;padding:1rem 1.25rem;border-top:1px solid var(--border);font-family:var(--mono);font-size:.58rem;color:var(--dim); }
+    .sb-badge { display:inline-block;background:rgba(29,185,84,.12);color:var(--green);font-size:.55rem;padding:.1rem .4rem;letter-spacing:.1em;margin-left:.4rem; }
+
+    /* ── MAIN ── */
+    main { padding:3.5rem 4rem;max-width:980px; }
+
+    /* ── DOC HEADER ── */
+    .doc-hd { margin-bottom:4rem;padding-bottom:2rem;border-bottom:1px solid var(--border); }
+    .doc-eyebrow { font-family:var(--mono);font-size:.65rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem;display:flex;align-items:center;gap:.75rem;opacity:0;animation:fadeUp .6s ease .1s forwards; }
+    .doc-eyebrow::before { content:'';width:24px;height:1px;background:var(--gold); }
+    .doc-title { font-family:var(--serif);font-size:clamp(2.2rem,4vw,3.5rem);font-weight:900;letter-spacing:-.02em;line-height:.95;opacity:0;animation:fadeUp .8s ease .3s forwards; }
+    .doc-title em { font-style:italic;color:var(--gold); }
+    .doc-title .out { -webkit-text-stroke:1px var(--white);color:transparent; }
+    .doc-sub { margin-top:1.25rem;max-width:52ch;font-size:.88rem;line-height:1.75;color:var(--muted);opacity:0;animation:fadeUp .8s ease .5s forwards; }
+    .doc-sub strong { color:var(--white); }
+    .doc-chips { margin-top:1.5rem;display:flex;gap:.75rem;flex-wrap:wrap;opacity:0;animation:fadeUp .8s ease .7s forwards; }
+    .chip { font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;padding:.28rem .75rem;border:1px solid; }
+    .chip-green  { color:var(--green);border-color:rgba(29,185,84,.4); }
+    .chip-gold   { color:var(--gold);border-color:rgba(245,197,24,.4); }
+    .chip-cyan   { color:var(--cyan);border-color:rgba(0,212,255,.4); }
+    .chip-red    { color:var(--red);border-color:rgba(224,64,64,.3); }
+
+    /* ── SECTIONS ── */
+    .doc-sec { margin-bottom:4.5rem;scroll-margin-top:2rem; }
+    .sec-label { font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;margin-bottom:1.75rem;display:flex;align-items:center;gap:.9rem; }
+    .sec-label::after { content:'';flex:1;max-width:48px;height:1px;opacity:.35; }
+    .sec-label.green { color:var(--green); } .sec-label.green::after { background:var(--green); }
+    .sec-label.gold  { color:var(--gold);  } .sec-label.gold::after  { background:var(--gold); }
+    .sec-label.cyan  { color:var(--cyan);  } .sec-label.cyan::after  { background:var(--cyan); }
+    .sec-label.red   { color:var(--red);   } .sec-label.red::after   { background:var(--red); }
+    .sec-label.purple{ color:var(--purple);} .sec-label.purple::after{ background:var(--purple); }
+    h2 { font-family:var(--serif);font-size:2.2rem;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin-bottom:1rem; }
+    h2 em { font-style:italic;color:var(--gold); }
+    h3 { font-family:var(--sans);font-weight:700;font-size:1rem;margin:2rem 0 .75rem;color:var(--white); }
+    p  { font-size:.85rem;line-height:1.8;color:var(--muted);margin-bottom:1rem; }
+    p strong { color:var(--white); }
+    p code { font-family:var(--mono);background:var(--card2);border:1px solid var(--border);padding:.08rem .38rem;color:var(--gold);font-size:.82em; }
+
+    /* ── CALLOUTS ── */
+    .callout { border-left:2px solid var(--gold);padding:1.1rem 1.4rem;background:rgba(245,197,24,.04);margin:1.4rem 0; }
+    .callout.green  { border-color:var(--green); background:rgba(29,185,84,.04); }
+    .callout.cyan   { border-color:var(--cyan);  background:rgba(0,212,255,.04); }
+    .callout.red    { border-color:var(--red);   background:rgba(224,64,64,.06); }
+    .callout.purple { border-color:var(--purple);background:rgba(155,127,234,.05); }
+    .callout-label { font-family:var(--mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.45rem; }
+    .callout.green .callout-label { color:var(--green); }
+    .callout.cyan  .callout-label { color:var(--cyan);  }
+    .callout.red   .callout-label { color:var(--red);   }
+    .callout.purple .callout-label { color:var(--purple); }
+    .callout > .callout-label { color:var(--gold); }
+    .callout-body { font-size:.8rem;color:var(--muted);line-height:1.68; }
+    .callout-body strong { color:var(--white); }
+    .callout-body code { font-family:var(--mono);background:var(--card2);padding:.06rem .32rem;color:var(--gold);font-size:.85em; }
+
+    /* ── CODE BLOCKS ── */
+    pre {
+      background:var(--card);border:1px solid var(--border);
+      padding:1.5rem;overflow-x:auto;margin:1rem 0;
+      font-family:var(--mono);font-size:.73rem;line-height:1.82;
+      position:relative;
+    }
+    pre .fl { display:block;font-size:.54rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem;padding-bottom:.75rem;border-bottom:1px solid var(--border); }
+    .cm{color:#2C2C3C;font-style:italic} .kw{color:var(--gold)} .st{color:#7EC8A4}
+    .nu{color:var(--cyan)} .fn{color:#C0A8F8} .gr{color:var(--green)}
+    .cy{color:var(--cyan)} .rd{color:var(--red)} .wh{color:var(--white)} .pu{color:var(--purple)}
+
+    /* ── TABLES ── */
+    table { width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.72rem;margin:1rem 0; }
+    th { text-align:left;padding:.65rem 1rem;font-size:.57rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);font-weight:400; }
+    td { padding:.82rem 1rem;border-bottom:1px solid var(--border);color:var(--muted);vertical-align:top;line-height:1.5; }
+    td:first-child { color:var(--white); }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(255,255,255,.012); }
+    td code { font-family:var(--mono);background:var(--card2);padding:.05rem .32rem;border:1px solid var(--border);color:var(--gold);font-size:.85em; }
+
+    /* ── ARCHITECTURE DIAGRAM ── */
+    .arch-box { border:1px solid var(--border);background:var(--card);padding:2.5rem 1.5rem;margin:1.5rem 0;overflow-x:auto; }
+    .arch-box-label { font-family:var(--mono);font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--border2);margin-bottom:1.25rem; }
+
+    /* ── FLOW STEPS ── */
+    .flow { border:1px solid var(--border);display:flex;flex-direction:column; }
+    .flow-step { display:grid;grid-template-columns:48px 1fr;border-bottom:1px solid var(--border); }
+    .flow-step:last-child { border-bottom:none; }
+    .flow-n { background:var(--card2);border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.62rem;color:var(--muted);writing-mode:vertical-rl;padding:.5rem 0; }
+    .flow-body { padding:1.5rem 1.75rem; }
+    .flow-title { font-family:var(--sans);font-weight:700;font-size:.95rem;margin-bottom:.45rem; }
+    .flow-title .hl { color:var(--gold); }
+    .flow-title .hl.cy { color:var(--cyan); }
+    .flow-title .hl.gr { color:var(--green); }
+    .flow-desc { font-family:var(--mono);font-size:.72rem;line-height:1.65;color:var(--muted); }
+    .flow-desc code { background:var(--card2);padding:.05rem .3rem;color:var(--gold); }
+    .flow-desc strong { color:var(--white); }
+
+    /* ── RESOURCE METER ── */
+    .resource-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin:1.5rem 0; }
+    .resource-card { background:var(--card);padding:1.75rem; }
+    .rc-label { font-family:var(--mono);font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem; }
+    .rc-val { font-family:var(--serif);font-size:2rem;font-weight:700;line-height:1;margin-bottom:.35rem; }
+    .rc-sub { font-family:var(--mono);font-size:.65rem;color:var(--muted);line-height:1.5; }
+    .rc-bar-wrap { margin-top:.85rem;height:3px;background:var(--border2); }
+    .rc-bar { height:100%;transition:width .6s ease; }
+
+    /* ── SERVICE TABLE ── */
+    .svc-name  { color:var(--white);font-weight:500; }
+    .svc-port  { color:var(--cyan); }
+    .svc-ram   { color:var(--gold); }
+    .svc-cpu   { color:var(--green); }
+    .svc-cat   { color:var(--muted);font-size:.65rem; }
+    .svc-status { font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .45rem; }
+    .s-live  { background:rgba(29,185,84,.1); color:var(--green); }
+    .s-beta  { background:rgba(245,197,24,.1);color:var(--gold); }
+    .s-dev   { background:rgba(82,80,106,.12);color:var(--muted); }
+    .s-agent { background:rgba(0,212,255,.1);  color:var(--cyan); }
+
+    /* ── TIER TABLE HIGHLIGHT ── */
+    .tier-idle    { color:var(--green); }
+    .tier-busy    { color:var(--gold); }
+    .tier-peak    { color:var(--red); }
+
+    /* ── DOCKER SECTION ── */
+    .docker-layer { border:1px solid var(--border);margin:1.25rem 0; }
+    .dl-header { background:var(--card2);padding:.85rem 1.25rem;display:flex;align-items:center;gap:.75rem;border-bottom:1px solid var(--border); }
+    .dl-icon { font-size:1rem; }
+    .dl-name { font-family:var(--sans);font-weight:700;font-size:.88rem; }
+    .dl-tag  { font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .45rem;margin-left:auto; }
+    .dl-body { padding:1.25rem; }
+    .dl-body p { font-size:.8rem; }
+    .dl-body pre { margin:.75rem 0; }
+
+    /* ── CHECKLIST ── */
+    .checklist { display:flex;flex-direction:column;gap:.35rem; }
+    .check { display:flex;align-items:flex-start;gap:.9rem;padding:.75rem 1rem;border:1px solid var(--border);cursor:none;transition:background .15s; }
+    .check:hover { background:var(--card2); }
+    .check-box { width:13px;height:13px;border:1px solid var(--muted);flex-shrink:0;margin-top:.15rem;cursor:pointer; }
+    .check.done .check-box { background:var(--green);border-color:var(--green); }
+    .check.done .check-box::after { content:'✓';display:block;text-align:center;font-family:var(--mono);font-size:.58rem;color:#000;line-height:1.35; }
+    .check-text { font-family:var(--mono);font-size:.72rem;line-height:1.55; }
+    .check-text strong { color:var(--white);display:block;margin-bottom:.1rem; }
+    .check-text span { color:var(--muted); }
+    .check.done .check-text strong,
+    .check.done .check-text span { color:var(--muted);text-decoration:line-through; }
+
+    /* ── TWO-COL ── */
+    .two-col { display:grid;grid-template-columns:1fr 1fr;gap:1.5rem; }
+    .three-col { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border); }
+    .tc-cell { background:var(--card);padding:1.5rem; }
+    .tc-cell-title { font-family:var(--mono);font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.65rem; }
+    .tc-cell-val { font-family:var(--serif);font-size:1.5rem;font-weight:700;margin-bottom:.3rem; }
+    .tc-cell-sub { font-size:.75rem;color:var(--muted);line-height:1.5; }
+
+    /* ── FOOTER ── */
+    footer { padding:3rem 4rem 2.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem; }
+    .ft-copy { font-family:var(--mono);font-size:.6rem;color:var(--dim);letter-spacing:.08em; }
+    .rasta { display:flex;gap:4px; }
+    .rdot { width:7px;height:7px;border-radius:50%; }
+
+    /* ── ANIMS ── */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)} }
+    .reveal { opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease; }
+    .reveal.visible { opacity:1;transform:translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:960px){
+      .layout { grid-template-columns:1fr; }
+      aside { display:none; }
+      main { padding:2.5rem 1.25rem; }
+      .resource-grid,.three-col { grid-template-columns:1fr; }
+      .two-col { grid-template-columns:1fr; }
+      footer { padding:2rem 1.25rem; }
+    }
+    @media print { aside,.cur,.cur-ring { display:none; } main { padding:1rem; } }
+  </style>
+</head>
+<body>
+
+<div class="cur" id="cur"></div>
+<div class="cur-ring" id="curRing"></div>
+
+<div class="layout">
+
+<!-- ── SIDEBAR ── -->
+<aside>
+  <div class="sb-logo">
+    <div class="sb-logo-name">Rasta<span>Camp</span></div>
+    <div class="sb-logo-sub">Self-Hosting Ref · v2.0</div>
+  </div>
+
+  <div class="sb-section">Architecture</div>
+  <a href="#arch"     class="sb-link active"><span class="dot"></span>Simplified Stack</a>
+  <a href="#cf"       class="sb-link"><span class="dot"></span>Cloudflare Tunnel</a>
+  <a href="#dns"      class="sb-link"><span class="dot"></span>DNS — Cloudflare Only</a>
+  <a href="#flow"     class="sb-link"><span class="dot"></span>Request Flow</a>
+
+  <div class="sb-section">Docker</div>
+  <a href="#docker"   class="sb-link"><span class="dot"></span>Container Strategy</a>
+  <a href="#network"  class="sb-link"><span class="dot"></span>Internal Network</a>
+  <a href="#volumes"  class="sb-link"><span class="dot"></span>Volumes & Persistence</a>
+  <a href="#compose"  class="sb-link"><span class="dot"></span>Full Compose File</a>
+  <a href="#health"   class="sb-link"><span class="dot"></span>Health & Restart</a>
+  <a href="#studio"   class="sb-link"><span class="dot"></span>Studio Integration</a>
+
+  <div class="sb-section">Resources</div>
+  <a href="#cpu"      class="sb-link"><span class="dot"></span>CPU Projections</a>
+  <a href="#ram"      class="sb-link"><span class="dot"></span>RAM Projections</a>
+  <a href="#net"      class="sb-link"><span class="dot"></span>Network Pressure</a>
+  <a href="#scaling"  class="sb-link"><span class="dot"></span>Scaling Thresholds</a>
+
+  <div class="sb-section">Operations</div>
+  <a href="#commands" class="sb-link"><span class="dot"></span>Daily Commands</a>
+  <a href="#checklist" class="sb-link"><span class="dot"></span>Setup Checklist</a>
+
+  <div class="sb-ver">
+    v2.0 · No-IP removed · GoDaddy removed
+    <span class="sb-badge">SIMPLIFIED</span>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main>
+
+<!-- HEADER -->
+<div class="doc-hd">
+  <div class="doc-eyebrow">Internal Reference · Updated Architecture</div>
+  <h1 class="doc-title">
+    Self-Host<br/>
+    <em>Everything.</em><br/>
+    <span class="out">Two tools.</span>
+  </h1>
+  <p class="doc-sub">
+    The complete RastaCamp self-hosting stack — now reduced to exactly
+    <strong>two external dependencies: Cloudflare and Docker</strong>.
+    No-IP removed. GoDaddy removed. Everything routes through Cloudflare Tunnel.
+    Your home IP is irrelevant.
+  </p>
+  <div class="doc-chips">
+    <span class="chip chip-green">✓ Cloudflare Tunnel</span>
+    <span class="chip chip-gold">✓ Docker + Bun</span>
+    <span class="chip chip-red">✗ No-IP removed</span>
+    <span class="chip chip-red">✗ GoDaddy removed</span>
+  </div>
+</div>
+
+<!-- ── 01 ARCHITECTURE ── -->
+<section class="doc-sec reveal" id="arch">
+  <div class="sec-label green">01 — Simplified Stack</div>
+  <h2>Two tools. <em>Full control.</em></h2>
+  <p>
+    The previous architecture had four moving parts: GoDaddy (DNS), No-IP (dynamic IP tracking),
+    Cloudflare Tunnel (ingress), and Docker (containers). <strong>The last two do everything the first two were doing</strong>,
+    and more. Cloudflare Tunnel establishes an outbound connection from your machine — your home IP
+    is never exposed and never needs tracking. Cloudflare manages all DNS directly.
+  </p>
+
+  <div class="callout green">
+    <div class="callout-label">✓ Why No-IP is gone</div>
+    <div class="callout-body">
+      No-IP existed to keep a DNS hostname pointed at your changing home IP.
+      Cloudflare Tunnel makes your IP <strong>completely irrelevant</strong> — the tunnel is outbound from your machine,
+      so Cloudflare always knows how to reach you regardless of what your ISP assigns.
+      <strong>Zero router configuration. Zero port forwarding. Zero IP tracking.</strong>
+    </div>
+  </div>
+
+  <div class="callout red">
+    <div class="callout-label">✗ Why GoDaddy is gone</div>
+    <div class="callout-body">
+      When rastacamp.com's nameservers are pointed at Cloudflare, <strong>Cloudflare IS your DNS provider</strong>.
+      GoDaddy becomes a registrar-only (where the domain is purchased) with no DNS role.
+      All subdomain records are created automatically by <code>cloudflared tunnel route dns</code>.
+      You never touch GoDaddy DNS again.
+    </div>
+  </div>
+
+  <!-- Architecture SVG -->
+  <div class="arch-box reveal">
+    <div class="arch-box-label">// Architecture · Simplified Stack · v2.0</div>
+    <svg viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;font-family:'DM Mono',monospace;">
+      <defs>
+        <marker id="ag" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L7,3z" fill="#F5C518"/>
+        </marker>
+        <marker id="ac" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L7,3z" fill="#00D4FF"/>
+        </marker>
+        <marker id="agr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L7,3z" fill="#1DB954"/>
+        </marker>
+        <pattern id="gr" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#14141C" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="860" height="340" fill="url(#gr)"/>
+
+      <!-- Internet -->
+      <rect x="14" y="130" width="100" height="56" fill="#0C0C14" stroke="#1A1A24" stroke-width="1"/>
+      <text x="64" y="153" fill="#52506A" font-size="8.5" text-anchor="middle" letter-spacing="1.5">INTERNET</text>
+      <text x="64" y="169" fill="#2C2C3C" font-size="7.5" text-anchor="middle">any browser</text>
+      <text x="64" y="180" fill="#2C2C3C" font-size="7.5" text-anchor="middle">any device</text>
+
+      <!-- Arrow internet → CF -->
+      <line x1="114" y1="158" x2="158" y2="158" stroke="#F5C518" stroke-width="1" marker-end="url(#ag)"/>
+      <text x="136" y="152" fill="#52506A" font-size="6.5" text-anchor="middle">HTTPS</text>
+
+      <!-- Cloudflare block -->
+      <rect x="158" y="80" width="148" height="156" fill="#0C0C14" stroke="#F5C518" stroke-width="1" stroke-opacity=".5"/>
+      <text x="232" y="101" fill="#F5C518" font-size="8" text-anchor="middle" letter-spacing="2">CLOUDFLARE</text>
+      <line x1="158" y1="108" x2="306" y2="108" stroke="#1A1A24" stroke-width="1"/>
+      <text x="232" y="123" fill="#52506A" font-size="7" text-anchor="middle">DNS for rastacamp.com</text>
+      <text x="232" y="136" fill="#2C2C3C" font-size="7" text-anchor="middle">*.rastacamp.com → tunnel</text>
+      <line x1="158" y1="145" x2="306" y2="145" stroke="#1A1A24" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="232" y="159" fill="#52506A" font-size="7" text-anchor="middle">TLS termination</text>
+      <text x="232" y="172" fill="#52506A" font-size="7" text-anchor="middle">DDoS protection</text>
+      <text x="232" y="185" fill="#52506A" font-size="7" text-anchor="middle">Edge caching</text>
+      <text x="232" y="198" fill="#52506A" font-size="7" text-anchor="middle">WAF (free tier)</text>
+      <text x="232" y="214" fill="#2C2C3C" font-size="7" text-anchor="middle">Routes by Host header</text>
+      <text x="232" y="226" fill="#2C2C3C" font-size="7" text-anchor="middle">→ tunnel UUID</text>
+
+      <!-- Arrow CF → Docker -->
+      <line x1="306" y1="158" x2="358" y2="158" stroke="#00D4FF" stroke-width="1.5" marker-end="url(#ac)"/>
+      <text x="332" y="148" fill="#52506A" font-size="6.5" text-anchor="middle">outbound</text>
+      <text x="332" y="156" fill="#2C2C3C" font-size="6.5" text-anchor="middle">tunnel</text>
+
+      <!-- Home machine / Docker -->
+      <rect x="358" y="20" width="488" height="300" fill="#080810" stroke="#1A1A24" stroke-width="1"/>
+      <text x="602" y="40" fill="#1A1A24" font-size="7.5" text-anchor="middle" letter-spacing="2">HOME MACHINE · DOCKER BRIDGE NETWORK: rastacamp</text>
+      <line x1="358" y1="48" x2="846" y2="48" stroke="#12121A" stroke-width="1"/>
+
+      <!-- cloudflared container -->
+      <rect x="370" y="56" width="130" height="36" fill="#0C0C14" stroke="#00D4FF" stroke-width="1" stroke-opacity=".5"/>
+      <text x="435" y="70" fill="#00D4FF" font-size="7.5" text-anchor="middle">cloudflared</text>
+      <text x="435" y="82" fill="#2C2C3C" font-size="6.5" text-anchor="middle">tunnel daemon</text>
+
+      <!-- Arrow cloudflared → services -->
+      <line x1="435" y1="92" x2="435" y2="112" stroke="#00D4FF" stroke-width="1" stroke-opacity=".4" stroke-dasharray="3,3"/>
+
+      <!-- Apps row 1 -->
+      <rect x="370" y="112" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="420" y="125" fill="#F5C518" font-size="7" text-anchor="middle">landing :3000</text>
+      <text x="420" y="135" fill="#2C2C3C" font-size="6" text-anchor="middle">rastacamp.com</text>
+
+      <rect x="478" y="112" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="528" y="125" fill="#F5C518" font-size="7" text-anchor="middle">btc-game :3001</text>
+      <text x="528" y="135" fill="#2C2C3C" font-size="6" text-anchor="middle">btc.rastacamp.com</text>
+
+      <rect x="586" y="112" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="636" y="125" fill="#F5C518" font-size="7" text-anchor="middle">polis :3002</text>
+      <text x="636" y="135" fill="#2C2C3C" font-size="6" text-anchor="middle">polis.rastacamp.com</text>
+
+      <rect x="694" y="112" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="744" y="125" fill="#F5C518" font-size="7" text-anchor="middle">gangstar :3003</text>
+      <text x="744" y="135" fill="#2C2C3C" font-size="6" text-anchor="middle">gangstar.rastacamp.com</text>
+
+      <!-- Apps row 2 -->
+      <rect x="370" y="150" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="420" y="163" fill="#F5C518" font-size="7" text-anchor="middle">ital :3008</text>
+      <text x="420" y="173" fill="#2C2C3C" font-size="6" text-anchor="middle">ital.rastacamp.com</text>
+
+      <rect x="478" y="150" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="528" y="163" fill="#F5C518" font-size="7" text-anchor="middle">persona :3005</text>
+      <text x="528" y="173" fill="#2C2C3C" font-size="6" text-anchor="middle">persona.rastacamp.com</text>
+
+      <rect x="586" y="150" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="636" y="163" fill="#F5C518" font-size="7" text-anchor="middle">studio-admin :3009</text>
+      <text x="636" y="173" fill="#2C2C3C" font-size="6" text-anchor="middle">admin.rastacamp.com</text>
+
+      <rect x="694" y="150" width="100" height="30" fill="#0C0C14" stroke="#1A1A24"/>
+      <text x="744" y="163" fill="#F5C518" font-size="7" text-anchor="middle">dojo :3006</text>
+      <text x="744" y="173" fill="#2C2C3C" font-size="6" text-anchor="middle">dojo.rastacamp.com</text>
+
+      <!-- Agent row divider -->
+      <line x1="370" y1="194" x2="836" y2="194" stroke="#1A1A24" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="602" y="207" fill="#1A1A24" font-size="7" text-anchor="middle" letter-spacing="2">AI AGENT LAYER — INTERNAL ONLY (no external port)</text>
+
+      <!-- Agents -->
+      <rect x="370" y="214" width="108" height="30" fill="#080810" stroke="#00D4FF" stroke-width="1" stroke-opacity=".35"/>
+      <text x="424" y="227" fill="#00D4FF" font-size="7" text-anchor="middle">ronin :4000</text>
+      <text x="424" y="237" fill="#2C2C3C" font-size="6" text-anchor="middle">Agent Framework</text>
+
+      <rect x="486" y="214" width="108" height="30" fill="#080810" stroke="#00D4FF" stroke-width="1" stroke-opacity=".35"/>
+      <text x="540" y="227" fill="#00D4FF" font-size="7" text-anchor="middle">sar-coder :4001</text>
+      <text x="540" y="237" fill="#2C2C3C" font-size="6" text-anchor="middle">Autonomous Builder</text>
+
+      <rect x="602" y="214" width="108" height="30" fill="#080810" stroke="#00D4FF" stroke-width="1" stroke-opacity=".35"/>
+      <text x="656" y="227" fill="#00D4FF" font-size="7" text-anchor="middle">ontologist :4002</text>
+      <text x="656" y="237" fill="#2C2C3C" font-size="6" text-anchor="middle">Knowledge Graph</text>
+
+      <rect x="718" y="214" width="108" height="30" fill="#080810" stroke="#00D4FF" stroke-width="1" stroke-opacity=".35"/>
+      <text x="772" y="227" fill="#00D4FF" font-size="7" text-anchor="middle">mngr :4003</text>
+      <text x="772" y="237" fill="#2C2C3C" font-size="6" text-anchor="middle">Studio Manager</text>
+
+      <!-- SQLite volumes -->
+      <text x="602" y="272" fill="#1A1A24" font-size="7" text-anchor="middle" letter-spacing="1.5">Named Docker volumes per service → /data/*.db (SQLite WAL)</text>
+      <text x="602" y="286" fill="#1A1A24" font-size="7" text-anchor="middle" letter-spacing="1.5">/workspace bind-mount → SAR Coder reads/writes repo source</text>
+      <text x="602" y="300" fill="#1A1A24" font-size="7" text-anchor="middle" letter-spacing="1.5">/var/run/docker.sock → studio-admin deploy runner</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ── 02 CLOUDFLARE ── -->
+<section class="doc-sec reveal" id="cf">
+  <div class="sec-label gold">02 — Cloudflare Tunnel</div>
+  <h2>The <em>ingress.</em></h2>
+  <p>
+    <code>cloudflared</code> runs as a Docker container inside the <code>rastacamp</code> bridge network.
+    It opens a persistent outbound TLS connection to Cloudflare's edge — think of it as a
+    <strong>permanent secure pipe your machine dials out to</strong>.
+    Incoming requests flow through that pipe, routed by hostname to the correct container.
+    No ports open on your router. No firewall rules. No IP concerns.
+  </p>
+
+  <pre><span class="fl">// ~/.cloudflared/config.yml — or pass via CLOUDFLARE_TUNNEL_TOKEN env var</span><span class="kw">tunnel</span>: &lt;YOUR_TUNNEL_UUID&gt;
+<span class="kw">credentials-file</span>: /etc/cloudflared/creds.json
+
+<span class="kw">ingress</span>:
+  <span class="cm"># ── Public apps ──────────────────────────────────────</span>
+  - hostname: <span class="st">rastacamp.com</span>
+    service:  <span class="cy">http://landing:3000</span>
+  - hostname: <span class="st">www.rastacamp.com</span>
+    service:  <span class="cy">http://landing:3000</span>
+  - hostname: <span class="st">btc.rastacamp.com</span>
+    service:  <span class="cy">http://btc-game:3001</span>
+  - hostname: <span class="st">polis.rastacamp.com</span>
+    service:  <span class="cy">http://polis:3002</span>
+  - hostname: <span class="st">gangstar.rastacamp.com</span>
+    service:  <span class="cy">http://gangstar:3003</span>
+  - hostname: <span class="st">astra.rastacamp.com</span>
+    service:  <span class="cy">http://astra:3004</span>
+  - hostname: <span class="st">persona.rastacamp.com</span>
+    service:  <span class="cy">http://persona-api:3005</span>
+  - hostname: <span class="st">dojo.rastacamp.com</span>
+    service:  <span class="cy">http://dojo:3006</span>
+  - hostname: <span class="st">tc.rastacamp.com</span>
+    service:  <span class="cy">http://tactical-commander:3007</span>
+  - hostname: <span class="st">ital.rastacamp.com</span>
+    service:  <span class="cy">http://ital:3008</span>
+  - hostname: <span class="st">admin.rastacamp.com</span>
+    service:  <span class="cy">http://studio-admin:3009</span>
+
+  <span class="cm"># ── Agents (expose only if external access needed) ───</span>
+  - hostname: <span class="st">ronin.rastacamp.com</span>
+    service:  <span class="cy">http://ronin:4000</span>
+  - hostname: <span class="st">sar.rastacamp.com</span>
+    service:  <span class="cy">http://sar-coder:4001</span>
+
+  <span class="cm"># ── Catch-all (required last entry) ──────────────────</span>
+  - service: http_status:<span class="nu">404</span></pre>
+
+  <h3>One-time setup commands</h3>
+  <pre><span class="fl">// Run once on your machine (not in Docker)</span><span class="cm"># Install cloudflared binary</span>
+<span class="gr">curl -L https://github.com/cloudflare/cloudflared/releases/\
+  latest/download/cloudflared-linux-amd64.deb -o cf.deb
+sudo dpkg -i cf.deb</span>
+
+<span class="cm"># Authenticate (opens browser → authorize your Cloudflare account)</span>
+<span class="gr">cloudflared tunnel login</span>
+
+<span class="cm"># Create the tunnel — note the UUID it returns</span>
+<span class="gr">cloudflared tunnel create ronin-home</span>
+
+<span class="cm"># Add DNS records for each subdomain (run once per subdomain)</span>
+<span class="gr">cloudflared tunnel route dns ronin-home rastacamp.com
+cloudflared tunnel route dns ronin-home btc.rastacamp.com
+cloudflared tunnel route dns ronin-home polis.rastacamp.com
+cloudflared tunnel route dns ronin-home gangstar.rastacamp.com
+cloudflared tunnel route dns ronin-home ital.rastacamp.com
+cloudflared tunnel route dns ronin-home admin.rastacamp.com</span>
+<span class="cm"># ... repeat for each app. This auto-creates CNAMEs in Cloudflare DNS.</span>
+
+<span class="cm"># Get the tunnel token for Docker (from Cloudflare dashboard)</span>
+<span class="cm"># dash.cloudflare.com → Zero Trust → Networks → Tunnels</span>
+<span class="cm"># → Configure → Docker → copy the token → paste into .env</span></pre>
+
+  <div class="callout cyan">
+    <div class="callout-label">◆ Adding a new app later</div>
+    <div class="callout-body">
+      Two commands and two lines of config. That's it.<br/><br/>
+      <code>cloudflared tunnel route dns ronin-home newapp.rastacamp.com</code><br/>
+      Then add to <code>config.yml</code>: <code>- hostname: newapp.rastacamp.com</code> / <code>  service: http://newapp:3010</code><br/>
+      Then <code>docker compose restart cloudflared</code>. Live in under 60 seconds.
+    </div>
+  </div>
+</section>
+
+<!-- ── 03 DNS ── -->
+<section class="doc-sec reveal" id="dns">
+  <div class="sec-label gold">03 — DNS: Cloudflare Only</div>
+  <h2>One DNS <em>provider.</em></h2>
+  <p>
+    Transfer rastacamp.com's nameservers to Cloudflare once. After that, all DNS is managed
+    from the Cloudflare dashboard (or automatically by <code>cloudflared tunnel route dns</code>).
+    GoDaddy remains as the registrar (where you pay for the domain) but has zero DNS role.
+  </p>
+
+  <h3>Nameserver transfer — one time</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-n">step 1</div>
+      <div class="flow-body">
+        <div class="flow-title">Add site to <span class="hl">Cloudflare</span></div>
+        <div class="flow-desc">Dashboard → Add a Site → enter <code>rastacamp.com</code> → select Free plan → Cloudflare scans existing DNS records.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-n">step 2</div>
+      <div class="flow-body">
+        <div class="flow-title">Copy <span class="hl cy">Cloudflare nameservers</span></div>
+        <div class="flow-desc">Cloudflare gives you two NS records like <code>ada.ns.cloudflare.com</code> and <code>bob.ns.cloudflare.com</code>. Copy both.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-n">step 3</div>
+      <div class="flow-body">
+        <div class="flow-title">Update <span class="hl">GoDaddy</span> nameservers</div>
+        <div class="flow-desc">GoDaddy dashboard → rastacamp.com → Manage DNS → Nameservers → Enter Custom → paste Cloudflare's two NS records. Save. This is the only thing you ever do in GoDaddy again.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-n">step 4</div>
+      <div class="flow-body">
+        <div class="flow-title">Wait for <span class="hl gr">propagation</span></div>
+        <div class="flow-desc">Usually 30 minutes, up to 24 hours. Cloudflare dashboard shows a green checkmark when active. After this, all subdomain DNS is controlled entirely from Cloudflare — or automatically by <code>cloudflared tunnel route dns</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 04 REQUEST FLOW ── -->
+<section class="doc-sec reveal" id="flow">
+  <div class="sec-label cyan">04 — Request Flow</div>
+  <h2>Every <em>hop.</em></h2>
+  <p>What happens when someone loads <code>ital.rastacamp.com</code> — every step, every layer, no hand-waving.</p>
+
+  <div class="flow reveal">
+    <div class="flow-step"><div class="flow-n">01</div><div class="flow-body">
+      <div class="flow-title">Browser requests <span class="hl">ital.rastacamp.com</span></div>
+      <div class="flow-desc">DNS lookup fires. Cloudflare returns the CNAME it created: <code>ital.rastacamp.com → &lt;tunnel-uuid&gt;.cfargotunnel.com</code>. That resolves to a Cloudflare edge IP in the nearest data center.</div>
+    </div></div>
+    <div class="flow-step"><div class="flow-n">02</div><div class="flow-body">
+      <div class="flow-title"><span class="hl cy">Cloudflare edge</span> receives the HTTPS request</div>
+      <div class="flow-desc"><strong>TLS terminates here.</strong> Cloudflare holds the certificate for <code>*.rastacamp.com</code>. WAF and DDoS mitigation fire at this layer. Static assets (JS, CSS, images) are served from Cloudflare's cache if present — never reaches your machine.</div>
+    </div></div>
+    <div class="flow-step"><div class="flow-n">03</div><div class="flow-body">
+      <div class="flow-title">Request pushed down the <span class="hl cy">tunnel</span></div>
+      <div class="flow-desc">The <code>cloudflared</code> container on your machine has a persistent outbound QUIC connection to Cloudflare. The edge pushes this request down that pipe. <strong>Your machine's IP is never involved in DNS and no ports are open.</strong></div>
+    </div></div>
+    <div class="flow-step"><div class="flow-n">04</div><div class="flow-body">
+      <div class="flow-title"><span class="hl cy">cloudflared</span> reads <code>Host: ital.rastacamp.com</code></div>
+      <div class="flow-desc">Matches against <code>config.yml</code> ingress rules. Routes to <code>http://ital:3008</code>. Because both <code>cloudflared</code> and <code>ital</code> are on the <code>rastacamp</code> Docker bridge network, Docker's internal DNS resolves <code>ital</code> to the container's private IP.</div>
+    </div></div>
+    <div class="flow-step"><div class="flow-n">05</div><div class="flow-body">
+      <div class="flow-title"><span class="hl gr">Bun</span> HTTP server inside <code>ital</code> handles the request</div>
+      <div class="flow-desc"><code>Bun.serve()</code> receives plain HTTP (Cloudflare already handled TLS). Routes: API call → Drizzle query → SQLite, or static file → <code>public/index.html</code>. Response flows back through the same tunnel path.</div>
+    </div></div>
+    <div class="flow-step"><div class="flow-n">06</div><div class="flow-body">
+      <div class="flow-title">Response returns via <span class="hl cy">tunnel</span> → <span class="hl cy">Cloudflare</span> → browser</div>
+      <div class="flow-desc">Tunnel overhead: typically <strong>5–15ms additional latency</strong> vs direct connection. Cloudflare caches <code>Cache-Control: public</code> responses at the edge for subsequent requests. HTML pages with <code>no-cache</code> always hit your machine.</div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ── 05 DOCKER STRATEGY ── -->
+<section class="doc-sec reveal" id="docker">
+  <div class="sec-label green">05 — Docker Container Strategy</div>
+  <h2>How Docker <em>manages everything.</em></h2>
+  <p>
+    Every RastaCamp service is a Docker container. They share one bridge network and can reach
+    each other by container name. The <code>studio-admin</code> container has the docker socket
+    mounted so it can build and restart other containers — making it the deployment engine for the whole studio.
+  </p>
+
+  <h3>Container tiers</h3>
+  <table>
+    <tr><th>Container</th><th>Port</th><th>Type</th><th>Base Image</th><th>DB Volume</th><th>Status</th></tr>
+    <tr><td class="svc-name">cloudflared</td><td class="svc-port">—</td><td class="svc-cat">Tunnel daemon</td><td class="svc-cat">cloudflare/cloudflared</td><td class="svc-cat">—</td><td><span class="svc-status s-live">Essential</span></td></tr>
+    <tr><td class="svc-name">studio-admin</td><td class="svc-port">3009</td><td class="svc-cat">Studio OS</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">studio.db</td><td><span class="svc-status s-live">Core</span></td></tr>
+    <tr><td class="svc-name">landing</td><td class="svc-port">3000</td><td class="svc-cat">Static site</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">—</td><td><span class="svc-status s-live">Live</span></td></tr>
+    <tr><td class="svc-name">gangstar</td><td class="svc-port">3003</td><td class="svc-cat">Static + DB</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">gangstar.db</td><td><span class="svc-status s-live">Live</span></td></tr>
+    <tr><td class="svc-name">tactical-commander</td><td class="svc-port">3007</td><td class="svc-cat">Game + DB</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">tc.db</td><td><span class="svc-status s-live">Live</span></td></tr>
+    <tr><td class="svc-name">persona-api</td><td class="svc-port">3005</td><td class="svc-cat">API + Claude</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">persona.db</td><td><span class="svc-status s-live">Live</span></td></tr>
+    <tr><td class="svc-name">btc-game</td><td class="svc-port">3001</td><td class="svc-cat">Trading sim</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">btc.db</td><td><span class="svc-status s-beta">Beta</span></td></tr>
+    <tr><td class="svc-name">polis</td><td class="svc-port">3002</td><td class="svc-cat">Governance</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">polis.db</td><td><span class="svc-status s-beta">Beta</span></td></tr>
+    <tr><td class="svc-name">dojo</td><td class="svc-port">3006</td><td class="svc-cat">Education + AI</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">dojo.db</td><td><span class="svc-status s-beta">Beta</span></td></tr>
+    <tr><td class="svc-name">ital</td><td class="svc-port">3008</td><td class="svc-cat">Directory + API</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">ital.db</td><td><span class="svc-status s-dev">In Dev</span></td></tr>
+    <tr><td class="svc-name">astra</td><td class="svc-port">3004</td><td class="svc-cat">Game sim</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">astra.db</td><td><span class="svc-status s-dev">In Dev</span></td></tr>
+    <tr><td class="svc-name">ronin</td><td class="svc-port">4000</td><td class="svc-cat">Agent framework</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">ronin.db</td><td><span class="svc-status s-agent">Agent</span></td></tr>
+    <tr><td class="svc-name">sar-coder</td><td class="svc-port">4001</td><td class="svc-cat">Autonomous builder</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">—</td><td><span class="svc-status s-agent">Agent</span></td></tr>
+    <tr><td class="svc-name">ontologist</td><td class="svc-port">4002</td><td class="svc-cat">Knowledge graph</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">ont.db</td><td><span class="svc-status s-agent">Agent</span></td></tr>
+    <tr><td class="svc-name">mngr</td><td class="svc-port">4003</td><td class="svc-cat">Studio manager</td><td class="svc-cat">oven/bun:1</td><td class="svc-cat">mngr.db</td><td><span class="svc-status s-agent">Agent</span></td></tr>
+  </table>
+</section>
+
+<!-- ── 06 INTERNAL NETWORK ── -->
+<section class="doc-sec reveal" id="network">
+  <div class="sec-label cyan">06 — Internal Docker Network</div>
+  <h2>Container <em>communication.</em></h2>
+  <p>
+    All containers share the <code>rastacamp</code> Docker bridge network. Docker's embedded DNS
+    resolves container names to their internal IPs automatically. No service discovery config.
+    No environment variables needed for inter-service URLs.
+  </p>
+
+  <pre><span class="fl">// How containers call each other — always by container name</span><span class="cm">// From studio-admin → ital</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="st">"http://ital:3008/api/sources"</span>);
+
+<span class="cm">// From mngr → ronin</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="st">"http://ronin:4000/api/tasks"</span>, {
+  method: <span class="st">"POST"</span>, body: JSON.stringify(task)
+});
+
+<span class="cm">// From ronin → ontologist (internal-only, no cloudflare exposure)</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="st">"http://ontologist:4002/api/nodes"</span>);
+
+<span class="cm">// cloudflared → ital (same network, routes by Host header)</span>
+<span class="cm">// Host: ital.rastacamp.com → http://ital:3008</span></pre>
+
+  <div class="callout">
+    <div class="callout-label">◆ Internal vs External exposure</div>
+    <div class="callout-body">
+      <strong>External (cloudflared config):</strong> landing, btc, polis, gangstar, ital, persona, studio-admin, dojo, tc, astra, ronin, sar<br/><br/>
+      <strong>Internal only (no cloudflare entry):</strong> ontologist, mngr<br/>
+      These are reachable by other containers via <code>http://ontologist:4002</code> but have no public URL.
+      To add external access later: one line in <code>config.yml</code> + one <code>cloudflared tunnel route dns</code> command.
+    </div>
+  </div>
+</section>
+
+<!-- ── 07 VOLUMES ── -->
+<section class="doc-sec reveal" id="volumes">
+  <div class="sec-label green">07 — Volumes & Persistence</div>
+  <h2>Data <em>safety.</em></h2>
+  <p>
+    Three types of mounts. Each serves a distinct purpose.
+    Understanding them is critical before running any <code>docker compose down</code> command.
+  </p>
+
+  <div class="docker-layer">
+    <div class="dl-header">
+      <span class="dl-icon">💾</span>
+      <span class="dl-name">Named Volumes — SQLite databases</span>
+      <span class="dl-tag" style="background:rgba(29,185,84,.1);color:var(--green)">PERSISTENT</span>
+    </div>
+    <div class="dl-body">
+      <p>Every service with a database gets its own named volume (e.g. <code>studio-data:/data</code>).
+      Named volumes survive <code>docker compose down</code>, <code>docker compose restart</code>, and even image rebuilds.
+      <strong>Only <code>docker compose down -v</code> destroys them</strong> — never run this in production.</p>
+      <pre><span class="fl">// docker-compose.yml — volume declarations</span><span class="kw">volumes</span>:
+  studio-data:    <span class="cm"># studio-admin SQLite</span>
+  btc-data:       <span class="cm"># btc-game SQLite</span>
+  polis-data:     <span class="cm"># polis SQLite</span>
+  gangstar-data:  <span class="cm"># gangstar SQLite</span>
+  ital-data:      <span class="cm"># ital SQLite</span>
+  persona-data:   <span class="cm"># persona-api SQLite</span>
+  dojo-data:      <span class="cm"># dojo SQLite</span>
+  ronin-data:     <span class="cm"># ronin SQLite + kata files</span>
+  ont-data:       <span class="cm"># ontologist knowledge graph</span>
+  mngr-data:      <span class="cm"># mngr SQLite</span></pre>
+    </div>
+  </div>
+
+  <div class="docker-layer">
+    <div class="dl-header">
+      <span class="dl-icon">📁</span>
+      <span class="dl-name">Bind Mounts — workspace repos</span>
+      <span class="dl-tag" style="background:rgba(245,197,24,.1);color:var(--gold)">HOST FILES</span>
+    </div>
+    <div class="dl-body">
+      <p>SAR Coder needs to read and write actual project source files. A bind mount at <code>./workspace:/workspace</code>
+      maps a directory on your host machine into the container. SAR Coder reads <code>/workspace/ital/src/</code>
+      and writes diffs directly to your host filesystem — no copy needed.</p>
+      <pre><span class="fl">// sar-coder in compose — bind mount for repo access</span>  sar-coder:
+    volumes:
+      - <span class="st">./workspace:/workspace</span>   <span class="cm"># host dir → container</span>
+      <span class="cm"># /workspace/landing/</span>
+      <span class="cm"># /workspace/ital/</span>
+      <span class="cm"># /workspace/gangstar/ etc</span></pre>
+    </div>
+  </div>
+
+  <div class="docker-layer">
+    <div class="dl-header">
+      <span class="dl-icon">🔌</span>
+      <span class="dl-name">Socket Mount — Docker control</span>
+      <span class="dl-tag" style="background:rgba(224,64,64,.1);color:var(--red)">PRIVILEGED</span>
+    </div>
+    <div class="dl-body">
+      <p>The studio-admin deploy runner calls <code>docker compose build</code> and <code>docker compose up</code>
+      from inside its own container. This requires the Docker socket to be mounted.
+      <strong>This gives studio-admin full control over all containers</strong> — treat this container's security seriously.
+      It should only be accessible via <code>admin.rastacamp.com</code> with proper auth.</p>
+      <pre><span class="fl">// studio-admin in compose — socket mount for deploy runner</span>  studio-admin:
+    volumes:
+      - studio-data:/data
+      - <span class="st">./workspace:/workspace</span>
+      - <span class="rd">/var/run/docker.sock:/var/run/docker.sock</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ── 08 COMPOSE ── -->
+<section class="doc-sec reveal" id="compose">
+  <div class="sec-label gold">08 — Full Compose File</div>
+  <h2>One command. <em>Everything up.</em></h2>
+  <pre><span class="fl">// docker-compose.yml — complete RastaCamp stack</span><span class="kw">services</span>:
+
+  <span class="cm"># ── Tunnel (start this first) ──────────────────────────</span>
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: rastacamp-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token <span class="st">${CLOUDFLARE_TUNNEL_TOKEN}</span>
+    networks: [rastacamp]
+
+  <span class="cm"># ── Studio OS (core — deploy engine, chat, boards) ─────</span>
+  studio-admin:
+    build: { context: ./studio-admin }
+    container_name: rastacamp-studio
+    restart: unless-stopped
+    ports: [<span class="st">"3009:3009"</span>]
+    environment:
+      PORT: <span class="nu">3009</span>
+      DATABASE_URL: /data/studio.db
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+      DISCORD_WEBHOOK_URL: <span class="st">${DISCORD_WEBHOOK_URL}</span>
+      GITHUB_WEBHOOK_SECRET: <span class="st">${GITHUB_WEBHOOK_SECRET}</span>
+      OWNER_EMAIL: <span class="st">${OWNER_EMAIL}</span>
+      OWNER_HANDLE: <span class="st">${OWNER_HANDLE}</span>
+      OWNER_PASS: <span class="st">${OWNER_PASS}</span>
+    volumes:
+      - studio-data:/data
+      - ./workspace:/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [rastacamp]
+
+  <span class="cm"># ── Apps ────────────────────────────────────────────────</span>
+  landing:
+    build: { context: ./landing }
+    container_name: rastacamp-landing
+    restart: unless-stopped
+    ports: [<span class="st">"3000:3000"</span>]
+    environment: { PORT: <span class="nu">3000</span> }
+    networks: [rastacamp]
+
+  btc-game:
+    build: { context: ./btc-game }
+    container_name: rastacamp-btc
+    restart: unless-stopped
+    ports: [<span class="st">"3001:3001"</span>]
+    environment:
+      PORT: <span class="nu">3001</span>
+      DATABASE_URL: /data/btc.db
+      ALPACA_API_KEY: <span class="st">${ALPACA_API_KEY}</span>
+      ALPACA_SECRET_KEY: <span class="st">${ALPACA_SECRET_KEY}</span>
+    volumes: [btc-data:/data]
+    networks: [rastacamp]
+
+  polis:
+    build: { context: ./polis }
+    container_name: rastacamp-polis
+    restart: unless-stopped
+    ports: [<span class="st">"3002:3002"</span>]
+    environment: { PORT: <span class="nu">3002</span>, DATABASE_URL: /data/polis.db }
+    volumes: [polis-data:/data]
+    networks: [rastacamp]
+
+  gangstar:
+    build: { context: ./gangstar }
+    container_name: rastacamp-gangstar
+    restart: unless-stopped
+    ports: [<span class="st">"3003:3003"</span>]
+    environment: { PORT: <span class="nu">3003</span>, DATABASE_URL: /data/gangstar.db }
+    volumes: [gangstar-data:/data]
+    networks: [rastacamp]
+
+  ital:
+    build: { context: ./ital }
+    container_name: rastacamp-ital
+    restart: unless-stopped
+    ports: [<span class="st">"3008:3008"</span>]
+    environment:
+      PORT: <span class="nu">3008</span>
+      DATABASE_URL: /data/ital.db
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+    volumes: [ital-data:/data]
+    networks: [rastacamp]
+
+  persona-api:
+    build: { context: ./persona-api }
+    container_name: rastacamp-persona
+    restart: unless-stopped
+    ports: [<span class="st">"3005:3005"</span>]
+    environment:
+      PORT: <span class="nu">3005</span>
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+      DATABASE_URL: /data/persona.db
+    volumes: [persona-data:/data]
+    networks: [rastacamp]
+
+  <span class="cm"># ── Agents (internal-only except ronin/sar) ─────────────</span>
+  ronin:
+    build: { context: ./ronin }
+    container_name: rastacamp-ronin
+    restart: unless-stopped
+    ports: [<span class="st">"4000:4000"</span>]
+    environment:
+      PORT: <span class="nu">4000</span>
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+      DATABASE_URL: /data/ronin.db
+    volumes:
+      - ronin-data:/data
+      - ./ronin/kata:/app/kata    <span class="cm"># live kata reload</span>
+    networks: [rastacamp]
+
+  sar-coder:
+    build: { context: ./sar-coder }
+    container_name: rastacamp-sar-coder
+    restart: unless-stopped
+    ports: [<span class="st">"4001:4001"</span>]
+    environment:
+      PORT: <span class="nu">4001</span>
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+    volumes: [./workspace:/workspace]
+    networks: [rastacamp]
+
+  ontologist:
+    build: { context: ./ontologist }
+    container_name: rastacamp-ont
+    restart: unless-stopped
+    <span class="cm"># No ports: — internal only</span>
+    environment: { PORT: <span class="nu">4002</span>, DATABASE_URL: /data/ont.db }
+    volumes: [ont-data:/data]
+    networks: [rastacamp]
+
+  mngr:
+    build: { context: ./mngr }
+    container_name: rastacamp-mngr
+    restart: unless-stopped
+    <span class="cm"># No ports: — internal only</span>
+    environment:
+      PORT: <span class="nu">4003</span>
+      ANTHROPIC_API_KEY: <span class="st">${ANTHROPIC_API_KEY}</span>
+      DATABASE_URL: /data/mngr.db
+    volumes: [mngr-data:/data]
+    networks: [rastacamp]
+
+<span class="kw">volumes</span>:
+  studio-data: btc-data: polis-data: gangstar-data:
+  ital-data: persona-data: dojo-data:
+  ronin-data: ont-data: mngr-data:
+
+<span class="kw">networks</span>:
+  rastacamp:
+    driver: bridge</pre>
+</section>
+
+<!-- ── 09 HEALTH ── -->
+<section class="doc-sec reveal" id="health">
+  <div class="sec-label green">09 — Health & Auto-Restart</div>
+  <h2>Self-healing <em>stack.</em></h2>
+  <p>
+    <code>restart: unless-stopped</code> on every container means Docker automatically restarts
+    any container that crashes — without your intervention. The studio-admin uptime checker
+    pings every container's <code>/health</code> endpoint every 2 minutes and fires Discord alerts if anything goes down.
+  </p>
+
+  <h3>Required on every Bun service</h3>
+  <pre><span class="fl">// Add this to every app's server.ts — deploy runner needs it</span><span class="kw">if</span> (path === <span class="st">"/health"</span>) {
+  <span class="kw">return</span> Response.json({
+    status:  <span class="st">"ok"</span>,
+    service: <span class="st">"ital"</span>,               <span class="cm">// change per service</span>
+    uptime:  process.<span class="fn">uptime</span>(),
+    ts:      Date.<span class="fn">now</span>(),
+  });
+}</pre>
+
+  <h3>Docker resource limits (optional but recommended)</h3>
+  <pre><span class="fl">// Add to any container in docker-compose.yml to cap resource usage</span>  sar-coder:
+    <span class="kw">deploy</span>:
+      resources:
+        limits:
+          cpus: <span class="st">'2.0'</span>      <span class="cm"># max 2 CPU cores</span>
+          memory: <span class="st">512M</span>   <span class="cm"># max 512MB RAM</span>
+        reservations:
+          cpus: <span class="st">'0.1'</span>
+          memory: <span class="st">64M</span></pre>
+
+  <div class="callout">
+    <div class="callout-label">◆ Studio-Admin as the Docker controller</div>
+    <div class="callout-body">
+      Because <code>studio-admin</code> has the Docker socket mounted, it can:
+      <strong>check container status</strong> (<code>docker compose ps</code>),
+      <strong>view logs</strong> (<code>docker logs rastacamp-ital</code>),
+      <strong>restart a container</strong> (<code>docker compose restart ital</code>),
+      and <strong>rebuild and redeploy</strong> (<code>docker compose up -d --build ital</code>).
+      The admin panel UI exposes all of this through the deploy panel — no SSH needed for routine ops.
+    </div>
+  </div>
+</section>
+
+<!-- ── 10 STUDIO INTEGRATION ── -->
+<section class="doc-sec reveal" id="studio">
+  <div class="sec-label purple">10 — Studio Admin Integration</div>
+  <h2>Docker through <em>the dashboard.</em></h2>
+  <p>
+    Studio-admin is not just an app — it is the <strong>control plane for the entire Docker stack</strong>.
+    Through the admin panel you can manage every container without touching a terminal.
+  </p>
+
+  <table>
+    <tr><th>Admin Panel Action</th><th>Docker command executed</th><th>Where</th></tr>
+    <tr><td>Deploy → Git URL</td><td><code>git pull && docker compose build :slug && docker compose up -d :slug</code></td><td>Deploy panel</td></tr>
+    <tr><td>Deploy → Zip upload</td><td>Unzip to /workspace + same build pipeline</td><td>Deploy panel</td></tr>
+    <tr><td>GitHub webhook push</td><td>Auto-triggered: same pipeline, HMAC verified</td><td>Automatic</td></tr>
+    <tr><td>Rollback</td><td><code>docker tag :previous_tag :latest && docker compose up -d :slug</code></td><td>Deploy panel</td></tr>
+    <tr><td>Restart service</td><td><code>docker compose restart :slug</code></td><td>Apps panel</td></tr>
+    <tr><td>View logs</td><td><code>docker logs rastacamp-:slug --tail 200</code></td><td>Apps panel</td></tr>
+    <tr><td>Publish landing page</td><td>Write index.html + <code>docker compose restart :slug</code></td><td>Page Generator</td></tr>
+    <tr><td>Uptime monitor</td><td><code>GET http://:slug:PORT/health</code> every 2min</td><td>Dashboard (cron)</td></tr>
+    <tr><td>sections.json</td><td>Reads apps table from DB, no Docker involved</td><td>GET /api/sections.json</td></tr>
+  </table>
+
+  <div class="callout cyan">
+    <div class="callout-label">◆ The deploy lifecycle end-to-end</div>
+    <div class="callout-body">
+      <strong>1.</strong> You push to GitHub → webhook fires → studio-admin verifies HMAC.<br/>
+      <strong>2.</strong> Deploy record created in DB (status: queued).<br/>
+      <strong>3.</strong> Runner: git pull → docker build → docker up (logs stream to #deploys chat + deploy panel SSE).<br/>
+      <strong>4.</strong> Health check: GET /health × 5 retries.<br/>
+      <strong>5a.</strong> Pass → status: success → Discord ping → MNGR task resolved.<br/>
+      <strong>5b.</strong> Fail → rollback to previous image → status: rolled_back → Discord critical alert → admin task created.
+    </div>
+  </div>
+</section>
+
+<!-- ── 11 CPU ── -->
+<section class="doc-sec reveal" id="cpu">
+  <div class="sec-label red">11 — CPU Projections</div>
+  <h2>CPU <em>pressure.</em></h2>
+  <p>
+    Bun is exceptionally efficient — static file serving and SQLite queries use negligible CPU at rest.
+    The two CPU-intensive scenarios are <strong>Docker builds</strong> (spiky, short-lived) and
+    <strong>AI API calls</strong> (network-bound, minimal local CPU). Here's what to expect across load scenarios.
+  </p>
+
+  <div class="resource-grid">
+    <div class="resource-card">
+      <div class="rc-label">Idle — no active users</div>
+      <div class="rc-val" style="color:var(--green)">3–8%</div>
+      <div class="rc-sub">~15 containers alive. Bun idle loops + SQLite WAL checkpoints. Cloudflared keepalive pings.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:8%;background:var(--green)"></div></div>
+    </div>
+    <div class="resource-card">
+      <div class="rc-label">Active — 10–50 concurrent users</div>
+      <div class="rc-val" style="color:var(--gold)">15–35%</div>
+      <div class="rc-sub">Request handling, SQLite reads, SSE connections open. Bun handles 50 concurrent users comfortably on 2 cores.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:35%;background:var(--gold)"></div></div>
+    </div>
+    <div class="resource-card">
+      <div class="rc-label">Build spike — docker compose build</div>
+      <div class="rc-val" style="color:var(--red)">80–100%</div>
+      <div class="rc-sub">All cores maxed for 30–90 seconds per build. Bun install is fast (~5s). Docker layer cache hits shorten this dramatically after first build.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:90%;background:var(--red)"></div></div>
+    </div>
+  </div>
+
+  <h3>Per-service CPU profile</h3>
+  <table>
+    <tr><th>Service</th><th>Idle CPU</th><th>Active CPU</th><th>Spike trigger</th></tr>
+    <tr><td class="svc-name">cloudflared</td><td class="tier-idle">&lt;0.5%</td><td class="tier-idle">1–2%</td><td>High connection volume</td></tr>
+    <tr><td class="svc-name">landing / gangstar</td><td class="tier-idle">&lt;0.5%</td><td class="tier-idle">1–3%</td><td>Static file serving — negligible</td></tr>
+    <tr><td class="svc-name">studio-admin</td><td class="tier-idle">0.5–1%</td><td class="tier-busy">3–8%</td><td>Deploy runner, uptime cron, SSE broadcasts</td></tr>
+    <tr><td class="svc-name">btc-game</td><td class="tier-idle">0.5%</td><td class="tier-busy">5–15%</td><td>Genetic algorithm runs, market data processing</td></tr>
+    <tr><td class="svc-name">ital</td><td class="tier-idle">0.5%</td><td class="tier-idle">2–5%</td><td>SAR cron at 3am (web scraping)</td></tr>
+    <tr><td class="svc-name">persona-api / dojo</td><td class="tier-idle">&lt;0.5%</td><td class="tier-busy">2–5%</td><td>API call overhead (actual work is at Anthropic)</td></tr>
+    <tr><td class="svc-name">ronin</td><td class="tier-idle">1–2%</td><td class="tier-busy">5–12%</td><td>SAR loop execution, agent orchestration</td></tr>
+    <tr><td class="svc-name">sar-coder</td><td class="tier-idle">0.5%</td><td class="tier-peak">15–40%</td><td>Ontology graph traversal, diff computation</td></tr>
+    <tr><td class="svc-name">ontologist</td><td class="tier-idle">0.5%</td><td class="tier-busy">3–8%</td><td>Complex graph queries across large knowledge base</td></tr>
+    <tr><td class="svc-name">docker build</td><td class="tier-idle">—</td><td class="tier-peak">80–100%</td><td>All cores, 30–90s per build, then drops to 0</td></tr>
+  </table>
+
+  <div class="callout">
+    <div class="callout-label">◆ Recommended machine spec</div>
+    <div class="callout-body">
+      <strong>Minimum:</strong> 4 cores, 8GB RAM. Handles all services at idle + light traffic.<br/>
+      <strong>Comfortable:</strong> 8 cores, 16GB RAM. Docker builds don't block user traffic. SAR Coder can run concurrently with normal load.<br/>
+      <strong>Ideal:</strong> 12+ cores, 32GB RAM. No constraints. Multiple simultaneous builds. Heavy AI agent workloads.
+    </div>
+  </div>
+</section>
+
+<!-- ── 12 RAM ── -->
+<section class="doc-sec reveal" id="ram">
+  <div class="sec-label red">12 — RAM Projections</div>
+  <h2>Memory <em>footprint.</em></h2>
+  <p>
+    Bun's memory footprint is dramatically lower than Node.js equivalents.
+    A Bun static server idles at ~25–40MB. SQLite WAL cache adds predictable overhead.
+    The big consumers are Docker itself, AI agent processes, and the page cache SQLite pragma.
+  </p>
+
+  <div class="resource-grid">
+    <div class="resource-card">
+      <div class="rc-label">Docker overhead</div>
+      <div class="rc-val" style="color:var(--cyan)">~800MB</div>
+      <div class="rc-sub">Docker daemon + container runtimes for 15 containers. Fixed cost regardless of app load.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:25%;background:var(--cyan)"></div></div>
+    </div>
+    <div class="resource-card">
+      <div class="rc-label">Apps + services (all running)</div>
+      <div class="rc-val" style="color:var(--gold)">~2.4GB</div>
+      <div class="rc-sub">All 15 containers. Static apps: 40–80MB each. DB apps: 80–150MB each. Agents: 150–300MB each.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:50%;background:var(--gold)"></div></div>
+    </div>
+    <div class="resource-card">
+      <div class="rc-label">Total at active load</div>
+      <div class="rc-val" style="color:var(--green)">~4–6GB</div>
+      <div class="rc-sub">Including OS, Docker, all containers, SQLite page caches at 64MB each, and active request handling.</div>
+      <div class="rc-bar-wrap"><div class="rc-bar" style="width:60%;background:var(--green)"></div></div>
+    </div>
+  </div>
+
+  <h3>Per-container RAM estimate</h3>
+  <table>
+    <tr><th>Container</th><th>Idle RAM</th><th>Under load</th><th>Notes</th></tr>
+    <tr><td class="svc-name">cloudflared</td><td>30MB</td><td>50MB</td><td>Stable, barely grows</td></tr>
+    <tr><td class="svc-name">landing</td><td>35MB</td><td>60MB</td><td>Static, no DB</td></tr>
+    <tr><td class="svc-name">gangstar / tc</td><td>50MB</td><td>100MB</td><td>SQLite WAL cache 64MB</td></tr>
+    <tr><td class="svc-name">studio-admin</td><td>80MB</td><td>200MB</td><td>SSE connections + deploy runner hold memory during builds</td></tr>
+    <tr><td class="svc-name">btc-game</td><td>80MB</td><td>300MB</td><td>Genetic algorithm population in memory during runs</td></tr>
+    <tr><td class="svc-name">ital</td><td>70MB</td><td>180MB</td><td>Source index cache + SAR scraping buffers</td></tr>
+    <tr><td class="svc-name">persona-api / dojo</td><td>50MB</td><td>120MB</td><td>API request buffers, minimal local state</td></tr>
+    <tr><td class="svc-name">ronin</td><td>150MB</td><td>350MB</td><td>Multi-agent orchestration, kata execution context</td></tr>
+    <tr><td class="svc-name">sar-coder</td><td>100MB</td><td>500MB</td><td>Ontology graph in memory during active runs</td></tr>
+    <tr><td class="svc-name">ontologist</td><td>120MB</td><td>400MB</td><td>Knowledge graph hot cache — grows with studio history</td></tr>
+    <tr><td class="svc-name">mngr</td><td>80MB</td><td>200MB</td><td>Behavior tree state, task queue in memory</td></tr>
+  </table>
+
+  <div class="callout green">
+    <div class="callout-label">✓ SQLite page cache tip</div>
+    <div class="callout-body">
+      All services use <code>PRAGMA cache_size = -64000</code> (64MB page cache) and <code>PRAGMA mmap_size = 268435456</code> (256MB mmap).
+      These pragmas pre-allocate memory but only use what's needed. On an 8GB machine this is fine.
+      On a 4GB machine, reduce to <code>-32000</code> (32MB) and <code>134217728</code> (128MB mmap).
+    </div>
+  </div>
+</section>
+
+<!-- ── 13 NETWORK ── -->
+<section class="doc-sec reveal" id="net">
+  <div class="sec-label cyan">13 — Network Pressure</div>
+  <h2>Bandwidth & <em>latency.</em></h2>
+  <p>
+    Three distinct network layers: the Cloudflare tunnel (internet-facing), the Docker bridge (internal),
+    and external API calls (Anthropic, Alpaca, GitHub). Each has different characteristics and pressure points.
+  </p>
+
+  <h3>Cloudflare Tunnel — internet-facing</h3>
+  <table>
+    <tr><th>Scenario</th><th>Bandwidth</th><th>Latency added</th><th>Bottleneck</th></tr>
+    <tr><td>Static page load (HTML + fonts)</td><td>~80–200KB per visit</td><td>5–15ms</td><td>Cloudflare edge cache handles repeat loads</td></tr>
+    <tr><td>API call (JSON response)</td><td>1–50KB</td><td>10–25ms</td><td>Tunnel round-trip — negligible</td></tr>
+    <tr><td>SSE connection (chat/deploy log)</td><td>1–5KB/min</td><td>Per-event: 5–20ms</td><td>Number of open connections (Bun handles thousands)</td></tr>
+    <tr><td>50 concurrent active users</td><td>~5–20Mbps peak</td><td>Stable</td><td>Home upload speed (aim for 50Mbps+)</td></tr>
+    <tr><td>Docker build output streamed</td><td>~100KB–2MB</td><td>N/A</td><td>Not user-facing — internal only</td></tr>
+  </table>
+
+  <h3>Docker bridge network — internal</h3>
+  <p>
+    Inter-container traffic on the <code>rastacamp</code> bridge is <strong>loopback-speed</strong> —
+    effectively free. A call from <code>studio-admin</code> to <code>ontologist</code> uses the host kernel's
+    network stack with no physical NIC involved. Latency is typically <strong>0.1–1ms</strong>.
+    Bandwidth is limited only by your machine's memory bus, not any network hardware.
+    This is why the agent architecture (multiple containers talking constantly) has negligible overhead.
+  </p>
+
+  <h3>External API calls</h3>
+  <table>
+    <tr><th>API</th><th>Typical latency</th><th>Bandwidth</th><th>Notes</th></tr>
+    <tr><td>Anthropic (Claude API)</td><td>2–8s first token</td><td>2–20KB response</td><td>Streaming reduces perceived latency. Page gen: 3 parallel calls = 3 concurrent connections.</td></tr>
+    <tr><td>Alpaca Markets (BTC-Game)</td><td>50–200ms</td><td>1–10KB</td><td>WebSocket for live data. REST for orders. Paper trading endpoint.</td></tr>
+    <tr><td>GitHub webhooks</td><td>Inbound push</td><td>2–50KB payload</td><td>Your server receives; no outbound except HMAC verification response.</td></tr>
+    <tr><td>Discord webhooks</td><td>100–500ms</td><td>&lt;1KB</td><td>Fire-and-forget. Never blocks user requests.</td></tr>
+    <tr><td>Ital SAR web scraping</td><td>0.5–5s per source</td><td>10–500KB per page</td><td>Runs at 3am. Stagger requests. Respect robots.txt. Add 1–3s delays between hits.</td></tr>
+  </table>
+
+  <div class="callout red">
+    <div class="callout-label">⚠ Home ISP upload is the real constraint</div>
+    <div class="callout-body">
+      Most home internet connections have asymmetric speeds: fast download, slow upload.
+      <strong>Upload speed is what limits how many users you can serve simultaneously</strong>
+      (all responses go out through your upload pipe).
+      At 20Mbps upload, you can comfortably serve ~20–30 concurrent active users.
+      At 50Mbps upload, ~75–100 concurrent users.
+      Cloudflare's edge cache absorbs repeat requests for static content — your upload only gets hit
+      for dynamic responses and uncached pages.
+    </div>
+  </div>
+</section>
+
+<!-- ── 14 SCALING ── -->
+<section class="doc-sec reveal" id="scaling">
+  <div class="sec-label purple">14 — Scaling Thresholds</div>
+  <h2>When to <em>worry.</em></h2>
+  <p>
+    Signs that the current self-hosted setup is approaching its limits, and what to do at each threshold.
+    Most of these are far off for a studio in early growth.
+  </p>
+
+  <table>
+    <tr><th>Signal</th><th>Threshold</th><th>Response</th></tr>
+    <tr><td>Concurrent users</td><td class="tier-peak">&gt;100 simultaneous</td><td>Add Cloudflare Cache Rules for API responses. Consider read-replica SQLite.</td></tr>
+    <tr><td>Upload bandwidth</td><td class="tier-peak">&gt;80% of ISP upload sustained</td><td>Aggressive Cloudflare caching. Move static assets to Cloudflare R2 (free 10GB).</td></tr>
+    <tr><td>RAM usage</td><td class="tier-peak">&gt;85% of total RAM</td><td>Add resource limits to agent containers. Scale down SQLite page cache. Consider dropping dev containers.</td></tr>
+    <tr><td>CPU during builds</td><td class="tier-busy">Builds blocking requests</td><td>Schedule builds during low-traffic windows. Add CPU limits to build containers.</td></tr>
+    <tr><td>SQLite write contention</td><td class="tier-busy">Writes queuing &gt;50ms</td><td>Already using WAL mode — ensure <code>PRAGMA synchronous = NORMAL</code>. Consider per-table sharding.</td></tr>
+    <tr><td>Ontologist graph size</td><td class="tier-busy">&gt;500MB graph DB</td><td>Implement episodic memory pruning. Archive old cycles to compressed storage.</td></tr>
+    <tr><td>ISP reliability</td><td class="tier-peak">Uptime SLA needed</td><td>Move to a $6/month VPS (Hetzner, Vultr). Same Docker Compose, same Cloudflare config.</td></tr>
+  </table>
+
+  <div class="callout green">
+    <div class="callout-label">✓ The migration path when you outgrow home</div>
+    <div class="callout-body">
+      Because everything runs in Docker Compose, migrating to a VPS is:
+      <code>rsync -av ./workspace user@vps:/workspace</code>,
+      copy your <code>.env</code>, run <code>docker compose up -d</code>.
+      The Cloudflare tunnel config doesn't change — just re-run <code>cloudflared</code> on the new machine.
+      <strong>Zero downtime migration is possible</strong>: spin up the new machine, run the tunnel there,
+      then disable the old tunnel. Cloudflare handles the cutover.
+    </div>
+  </div>
+</section>
+
+<!-- ── 15 COMMANDS ── -->
+<section class="doc-sec reveal" id="commands">
+  <div class="sec-label green">15 — Daily Commands</div>
+  <h2>Ops <em>reference.</em></h2>
+  <div class="two-col">
+    <pre><span class="fl">// Startup & status</span><span class="cm"># Start everything</span>
+<span class="gr">docker compose up -d</span>
+
+<span class="cm"># Start + rebuild changed images</span>
+<span class="gr">docker compose up -d --build</span>
+
+<span class="cm"># Check all container status</span>
+<span class="gr">docker compose ps</span>
+
+<span class="cm"># Live resource usage</span>
+<span class="gr">docker stats</span>
+
+<span class="cm"># Verify tunnel connected</span>
+<span class="gr">docker logs rastacamp-tunnel</span></pre>
+
+    <pre><span class="fl">// Single service ops</span><span class="cm"># Rebuild + restart one service only</span>
+<span class="gr">docker compose up -d --build ital</span>
+
+<span class="cm"># Tail logs for a service</span>
+<span class="gr">docker compose logs -f ital</span>
+
+<span class="cm"># Shell into a running container</span>
+<span class="gr">docker exec -it rastacamp-ital sh</span>
+
+<span class="cm"># Restart without rebuild</span>
+<span class="gr">docker compose restart ital</span>
+
+<span class="cm"># Stop one container</span>
+<span class="gr">docker compose stop ital</span></pre>
+
+    <pre><span class="fl">// DNS — adding a new app</span><span class="cm"># 1. Add to cloudflared config.yml</span>
+<span class="cm">#    - hostname: newapp.rastacamp.com</span>
+<span class="cm">#      service: http://newapp:3010</span>
+
+<span class="cm"># 2. Create the DNS record</span>
+<span class="gr">cloudflared tunnel route dns \
+  ronin-home newapp.rastacamp.com</span>
+
+<span class="cm"># 3. Restart cloudflared</span>
+<span class="gr">docker compose restart cloudflared</span></pre>
+
+    <pre><span class="fl">// Backup & safety</span><span class="cm"># Backup all SQLite volumes</span>
+<span class="gr">docker run --rm \
+  -v studio-data:/data \
+  -v $(pwd)/backups:/backups \
+  alpine tar czf /backups/studio-$(date +%Y%m%d).tar.gz /data</span>
+
+<span class="cm"># Safe shutdown (volumes preserved)</span>
+<span class="gr">docker compose down</span>
+
+<span class="cm"># DANGER: removes all volumes + data</span>
+<span class="rd">docker compose down -v</span></pre>
+  </div>
+</section>
+
+<!-- ── 16 CHECKLIST ── -->
+<section class="doc-sec reveal" id="checklist">
+  <div class="sec-label gold">16 — Setup Checklist</div>
+  <h2>Go <em>live.</em></h2>
+  <p>From zero to fully operational. Click to mark steps done.</p>
+  <div class="checklist" id="cl">
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Install Docker + Docker Compose v2</strong><span>sudo apt install docker.io docker-compose-plugin && docker compose version</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Install cloudflared binary</strong><span>curl download + dpkg -i. One time on the host machine (not in Docker).</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>cloudflared tunnel login</strong><span>Opens browser → authorize your Cloudflare account.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>cloudflared tunnel create ronin-home</strong><span>Note the UUID. Keep the credentials JSON it creates.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Add rastacamp.com to Cloudflare</strong><span>Dashboard → Add Site → Free plan → scan existing DNS.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Update GoDaddy nameservers → Cloudflare NS</strong><span>One-time. GoDaddy → Manage DNS → Nameservers → Custom → paste Cloudflare's two NS values.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Wait for NS propagation</strong><span>Cloudflare dashboard shows green checkmark. Usually 30min–4hrs.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Create tunnel DNS records</strong><span>cloudflared tunnel route dns ronin-home rastacamp.com (repeat for each subdomain)</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Get tunnel token from Cloudflare dashboard</strong><span>Zero Trust → Networks → Tunnels → Configure → Docker → copy token → paste into .env</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Copy .env.example → .env, fill all values</strong><span>CLOUDFLARE_TUNNEL_TOKEN, ANTHROPIC_API_KEY, OWNER credentials, DISCORD_WEBHOOK_URL</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>docker compose up -d --build</strong><span>First build takes 3–8 minutes. All images compile. Subsequent builds use layer cache.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Verify tunnel is connected</strong><span>docker logs rastacamp-tunnel → "Connection registered" with your tunnel name.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Test rastacamp.com from external device</strong><span>Use a phone on mobile data (not your home WiFi). Full DNS → tunnel → container chain confirmed.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Verify each subdomain loads</strong><span>btc, polis, gangstar, ital, admin — all return 200. Check /health on each.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Set up Discord webhook</strong><span>Create a #deploys channel → Webhooks → copy URL → paste into .env DISCORD_WEBHOOK_URL</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Add /health endpoint to every app</strong><span>Required for deploy runner health checks and uptime monitoring. See section 09.</span></div></div>
+    <div class="check" onclick="ck(this)"><div class="check-box"></div><div class="check-text"><strong>Set up daily SQLite backup cron</strong><span>Tar the named volumes to a /backups directory. Add to crontab: 0 4 * * * /path/to/backup.sh</span></div></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="ft-copy">RASTACAMP · Self-Hosting Reference v2.0 · Cloudflare + Docker · No-IP removed · GoDaddy DNS removed</div>
+  <div class="rasta">
+    <div class="rdot" style="background:#C0392B"></div>
+    <div class="rdot" style="background:#F5C518"></div>
+    <div class="rdot" style="background:#1DB954"></div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR
+const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);})();
+document.querySelectorAll('a,button,.check').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5)';cur.style.background='var(--green)';ring.style.borderColor='var(--green)';});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';cur.style.background='var(--gold)';ring.style.borderColor='var(--gold)';});
+});
+
+// ── SCROLL REVEAL
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});
+},{threshold:.05});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+
+// ── SIDEBAR ACTIVE
+const secs=document.querySelectorAll('.doc-sec');
+const links=document.querySelectorAll('.sb-link');
+const sio=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      links.forEach(l=>l.classList.remove('active'));
+      const t=document.querySelector(`.sb-link[href="#${e.target.id}"]`);
+      if(t)t.classList.add('active');
+    }
+  });
+},{threshold:.25});
+secs.forEach(s=>sio.observe(s));
+
+// ── CHECKLIST
+function ck(el){
+  el.classList.toggle('done');
+  const all=[...document.querySelectorAll('#cl .check')];
+  localStorage.setItem('rc-v2-check',JSON.stringify(all.map(i=>i.classList.contains('done'))));
+}
+try{
+  const saved=JSON.parse(localStorage.getItem('rc-v2-check')||'[]');
+  document.querySelectorAll('#cl .check').forEach((el,i)=>{if(saved[i])el.classList.add('done');});
+}catch{}
+
+// ── RESOURCE BARS ANIMATE IN
+const bario=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.rc-bar').forEach(b=>{
+        const w=b.style.width;
+        b.style.width='0';
+        setTimeout(()=>b.style.width=w,100);
+      });
+      bario.unobserve(e.target);
+    }
+  });
+},{threshold:.3});
+document.querySelectorAll('.resource-grid').forEach(g=>bario.observe(g));
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "rastacamp",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "RastaCamp — Jamaican-American Software Studio OS",
+  "main": "./src/main.ts",
+  "scripts": {
+    "dev": "bun run --watch src/main.ts",
+    "start": "bun run src/main.ts",
+    "seed": "bun run src/core/db/seed.ts",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.3"
+  }
+}
