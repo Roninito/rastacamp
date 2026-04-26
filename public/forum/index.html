@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Forum — RastaCamp Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Syne:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --black:  #080808;
+    --gold:   #F5C518;
+    --green:  #1DB954;
+    --red:    #C0392B;
+    --white:  #F2EDE4;
+    --muted:  #666;
+    --border: #1a1a1a;
+    --surface:#0f0f0f;
+    --surface2:#151515;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ── Nav ── */
+  .topnav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .85rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 99;
+    background: rgba(8,8,8,.92); backdrop-filter: blur(12px);
+  }
+  .topnav-logo { font-family:'Playfair Display',serif; font-size:1.1rem; }
+  .topnav-logo span { color: var(--gold); }
+  .topnav-links { display:flex; gap:1.5rem; font-size:.82rem; color: var(--muted); }
+  .topnav-links a { color: var(--muted); }
+  .topnav-links a:hover { color: var(--white); text-decoration:none; }
+  .topnav-links a.active { color: var(--gold); }
+
+  /* ── Layout ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── Breadcrumb ── */
+  .breadcrumb {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .breadcrumb a { color: var(--muted); }
+  .breadcrumb a:hover { color: var(--white); text-decoration: none; }
+  .breadcrumb span { color: #333; }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 2rem; }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: .3rem;
+  }
+  .page-sub { color: var(--muted); font-size: .85rem; }
+
+  /* ── Board list ── */
+  .category-section { margin-bottom: 2rem; }
+  .category-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem;
+    color: var(--muted);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: .5rem;
+    margin-bottom: .75rem;
+  }
+  .board-row {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .85rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: .4rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .board-row:hover { border-color: #333; background: var(--surface2); }
+  .board-icon { font-size: 1.4rem; width: 2rem; text-align: center; flex-shrink: 0; }
+  .board-info { flex: 1; min-width: 0; }
+  .board-name { font-weight: 600; font-size: .92rem; }
+  .board-desc { color: var(--muted); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board-stats {
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem;
+    color: var(--muted);
+    text-align: right;
+    flex-shrink: 0;
+    line-height: 1.8;
+  }
+  .board-stats strong { color: var(--white); }
+
+  /* ── Thread list ── */
+  .thread-row {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: .9rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: .4rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .thread-row:hover { border-color: #333; background: var(--surface2); }
+  .thread-row.pinned { border-color: #2a2500; background: #0e0b00; }
+  .thread-main { flex: 1; min-width: 0; }
+  .thread-title { font-weight: 600; font-size: .92rem; margin-bottom: .2rem; }
+  .thread-meta { font-family:'DM Mono',monospace; font-size:.68rem; color:var(--muted); }
+  .thread-badges { display:flex; gap:.4rem; margin-top:.25rem; }
+  .badge-pin  { background:#2a2500; color:var(--gold); border:1px solid #3a3200; border-radius:3px; padding:.05rem .35rem; font-size:.6rem; font-family:'DM Mono',monospace; }
+  .badge-lock { background:#1a0808; color:var(--red);  border:1px solid #2a1010; border-radius:3px; padding:.05rem .35rem; font-size:.6rem; font-family:'DM Mono',monospace; }
+  .thread-stats { font-family:'DM Mono',monospace; font-size:.68rem; color:var(--muted); text-align:right; flex-shrink:0; line-height:1.8; }
+  .thread-stats strong { color:var(--white); }
+
+  /* ── Post/Thread view ── */
+  .post-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: .75rem;
+    overflow: hidden;
+  }
+  .post-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .post-author { font-family:'DM Mono',monospace; font-size:.75rem; font-weight:500; color:var(--gold); }
+  .post-date   { font-family:'DM Mono',monospace; font-size:.65rem; color:var(--muted); }
+  .post-body {
+    padding: 1rem;
+    font-size: .88rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ── New thread / reply form ── */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem;
+    margin-top: 1.5rem;
+  }
+  .form-title {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    color: var(--gold);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .form-row { margin-bottom: .85rem; }
+  .form-row label { display:block; font-size:.72rem; color:var(--muted); margin-bottom:.3rem; font-family:'DM Mono',monospace; }
+  .form-row input,
+  .form-row textarea {
+    width: 100%;
+    background: var(--black);
+    border: 1px solid #2a2a2a;
+    border-radius: 4px;
+    color: var(--white);
+    padding: .55rem .75rem;
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem;
+    outline: none;
+    transition: border-color .15s;
+    resize: vertical;
+  }
+  .form-row input:focus,
+  .form-row textarea:focus { border-color: var(--gold); }
+  .form-row textarea { min-height: 100px; }
+  .btn {
+    display: inline-block;
+    padding: .5rem 1.2rem;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity .15s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-gold    { background: var(--gold); color: #000; }
+  .btn-outline { background: transparent; border: 1px solid #333; color: var(--white); }
+  .btn-sm { padding: .3rem .75rem; font-size: .68rem; }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+
+  .action-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+  .action-bar-right { display:flex; gap:.5rem; }
+
+  .empty { color:var(--muted); font-family:'DM Mono',monospace; font-size:.78rem; padding:2rem; text-align:center; }
+  .loading { color:var(--muted); font-family:'DM Mono',monospace; font-size:.72rem; padding:1rem; }
+
+  .locked-notice {
+    background:#1a0808; border:1px solid #2a1010; border-radius:6px;
+    padding:.75rem 1rem; margin-top:1rem;
+    color:var(--red); font-family:'DM Mono',monospace; font-size:.75rem;
+  }
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <div class="topnav-logo">Rasta<span>Camp</span></div>
+  <div class="topnav-links">
+    <a href="/">Studio</a>
+    <a href="/forum" class="active">Forum</a>
+    <a href="/self-hosting">Self-Hosting</a>
+  </div>
+</nav>
+
+<div class="container" id="app">
+  <div class="loading">Loading…</div>
+</div>
+
+<script>
+// ── Router ────────────────────────────────────────────────────────────────────
+function getRoute() {
+  const p = new URLSearchParams(location.search);
+  return {
+    board:  p.get('board')  ?? null,
+    thread: p.get('thread') ?? null,
+  };
+}
+function navigate(params) {
+  const qs = new URLSearchParams(params).toString();
+  history.pushState({}, '', qs ? `/forum?${qs}` : '/forum');
+  render();
+}
+window.addEventListener('popstate', () => render());
+
+// ── API ───────────────────────────────────────────────────────────────────────
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function timeAgo(ts) {
+  const diff = Math.floor(Date.now() / 1000) - ts;
+  if (diff < 60)     return 'just now';
+  if (diff < 3600)   return `${Math.floor(diff/60)}m ago`;
+  if (diff < 86400)  return `${Math.floor(diff/3600)}h ago`;
+  if (diff < 604800) return `${Math.floor(diff/86400)}d ago`;
+  return new Date(ts * 1000).toLocaleDateString();
+}
+
+function app(html) {
+  document.getElementById('app').innerHTML = html;
+}
+
+// ── Board list ────────────────────────────────────────────────────────────────
+async function renderBoardList() {
+  const { ok, data } = await api('/api/forum/boards');
+  if (!ok) { app('<div class="empty">Could not load boards.</div>'); return; }
+
+  // Group by category
+  const byCategory = {};
+  for (const board of data) {
+    const cat = board.app_category ?? 'other';
+    (byCategory[cat] = byCategory[cat] ?? []).push(board);
+  }
+
+  const sections = Object.entries(byCategory).map(([cat, boards]) => `
+    <div class="category-section">
+      <div class="category-label">${cat}</div>
+      ${boards.map(b => `
+        <div class="board-row" onclick="navigate({board:'${b.app_slug ?? b.id}'})">
+          <div class="board-icon">${b.app_icon ?? '📦'}</div>
+          <div class="board-info">
+            <div class="board-name">${b.title}</div>
+            <div class="board-desc">${b.description || 'Discuss this app'}</div>
+          </div>
+          <div class="board-stats">
+            <strong>${b.thread_count}</strong> threads<br/>
+            <strong>${b.post_count}</strong> posts
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+
+  app(`
+    <div class="page-header">
+      <div class="page-title">Forum</div>
+      <div class="page-sub">Community discussion boards for every app in the studio</div>
+    </div>
+    ${sections || '<div class="empty">No boards yet.</div>'}
+  `);
+}
+
+// ── Thread list ───────────────────────────────────────────────────────────────
+async function renderBoard(boardSlug) {
+  const { ok, data } = await api(`/api/forum/boards/${boardSlug}`);
+  if (!ok) { app(`<div class="empty">Board not found.</div>`); return; }
+  const { board, threads } = data;
+
+  const threadRows = threads.length
+    ? threads.map(t => `
+        <div class="thread-row${t.pinned ? ' pinned' : ''}" onclick="navigate({board:'${boardSlug}',thread:'${t.id}'})">
+          <div class="thread-main">
+            <div class="thread-title">${t.title}</div>
+            <div class="thread-meta">by ${t.author_name} · ${timeAgo(t.created_at)}</div>
+            ${(t.pinned || t.locked) ? `<div class="thread-badges">
+              ${t.pinned ? '<span class="badge-pin">📌 pinned</span>' : ''}
+              ${t.locked ? '<span class="badge-lock">🔒 locked</span>' : ''}
+            </div>` : ''}
+          </div>
+          <div class="thread-stats">
+            <strong>${t.reply_count}</strong> replies<br/>
+            ${timeAgo(t.last_post_at)}
+          </div>
+        </div>
+      `).join('')
+    : '<div class="empty">No threads yet. Start the first one!</div>';
+
+  app(`
+    <div class="breadcrumb">
+      <a href="#" onclick="navigate({})">Forum</a>
+      <span>/</span>
+      <span>${board.app_icon ?? ''} ${board.title}</span>
+    </div>
+    <div class="action-bar">
+      <div class="page-header" style="margin:0">
+        <div class="page-title">${board.app_icon ?? ''} ${board.title}</div>
+        <div class="page-sub">${board.description || 'Discussion board'} · ${board.thread_count} threads · ${board.post_count} posts</div>
+      </div>
+      <div class="action-bar-right">
+        <button class="btn btn-gold" onclick="showNewThreadForm('${board.id}','${boardSlug}')">+ New Thread</button>
+      </div>
+    </div>
+    <div id="thread-list">${threadRows}</div>
+    <div id="new-thread-form"></div>
+  `);
+}
+
+// ── Thread view ───────────────────────────────────────────────────────────────
+async function renderThread(boardSlug, threadId) {
+  const { ok, data } = await api(`/api/forum/threads/${threadId}`);
+  if (!ok) { app(`<div class="empty">Thread not found.</div>`); return; }
+  const { thread, posts, board } = data;
+
+  const postCards = posts.map((p, i) => `
+    <div class="post-card" id="post-${p.id}">
+      <div class="post-header">
+        <span class="post-author">${p.author_name}</span>
+        <span class="post-date">#${i+1} · ${timeAgo(p.created_at)}</span>
+      </div>
+      <div class="post-body">${escHtml(p.body)}</div>
+    </div>
+  `).join('');
+
+  const replyForm = thread.locked
+    ? '<div class="locked-notice">🔒 This thread is locked. No new replies.</div>'
+    : `
+      <div class="form-card" id="reply-form">
+        <div class="form-title">Post a Reply</div>
+        <div class="form-row">
+          <label>Your Name</label>
+          <input id="reply-author" placeholder="Anonymous" maxlength="60"/>
+        </div>
+        <div class="form-row">
+          <label>Message</label>
+          <textarea id="reply-body" placeholder="Write your reply…" rows="5"></textarea>
+        </div>
+        <button class="btn btn-gold" onclick="submitReply('${thread.id}','${boardSlug}')">Post Reply</button>
+      </div>
+    `;
+
+  app(`
+    <div class="breadcrumb">
+      <a href="#" onclick="navigate({})">Forum</a>
+      <span>/</span>
+      <a href="#" onclick="navigate({board:'${boardSlug}'})">${board?.app_icon ?? ''} ${board?.title ?? boardSlug}</a>
+      <span>/</span>
+      <span>${thread.title}</span>
+    </div>
+    <div class="action-bar">
+      <div>
+        <div class="page-title" style="font-size:1.3rem">${thread.title}</div>
+        <div class="page-sub" style="margin-top:.2rem">
+          ${thread.pinned ? '<span class="badge-pin">📌 pinned</span> ' : ''}
+          ${thread.locked ? '<span class="badge-lock">🔒 locked</span> ' : ''}
+          Started by <strong>${thread.author_name}</strong> · ${timeAgo(thread.created_at)} · ${posts.length} post${posts.length !== 1 ? 's' : ''}
+        </div>
+      </div>
+    </div>
+    ${postCards}
+    ${replyForm}
+  `);
+}
+
+// ── New thread form ───────────────────────────────────────────────────────────
+function showNewThreadForm(boardId, boardSlug) {
+  document.getElementById('new-thread-form').innerHTML = `
+    <div class="form-card">
+      <div class="form-title">New Thread</div>
+      <div class="form-row">
+        <label>Your Name</label>
+        <input id="nt-author" placeholder="Anonymous" maxlength="60"/>
+      </div>
+      <div class="form-row">
+        <label>Title</label>
+        <input id="nt-title" placeholder="Thread title…" maxlength="200"/>
+      </div>
+      <div class="form-row">
+        <label>Message</label>
+        <textarea id="nt-body" placeholder="Write your first post…" rows="6"></textarea>
+      </div>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn btn-gold" onclick="submitThread('${boardId}','${boardSlug}')">Post Thread</button>
+        <button class="btn btn-outline" onclick="document.getElementById('new-thread-form').innerHTML=''">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('new-thread-form').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function submitThread(boardId, boardSlug) {
+  const author_name = document.getElementById('nt-author').value.trim() || 'Anonymous';
+  const title       = document.getElementById('nt-title').value.trim();
+  const body        = document.getElementById('nt-body').value.trim();
+  if (!title) { alert('Title is required'); return; }
+  if (!body)  { alert('Message is required'); return; }
+  const { ok, data } = await api(`/api/forum/boards/${boardId}/threads`, 'POST', { author_name, title, body });
+  if (ok) {
+    navigate({ board: boardSlug, thread: data.id });
+  } else {
+    alert(data.error ?? 'Failed to post thread');
+  }
+}
+
+async function submitReply(threadId, boardSlug) {
+  const author_name = document.getElementById('reply-author').value.trim() || 'Anonymous';
+  const body        = document.getElementById('reply-body').value.trim();
+  if (!body) { alert('Message is required'); return; }
+  const { ok, data } = await api(`/api/forum/threads/${threadId}/posts`, 'POST', { author_name, body });
+  if (ok) {
+    await renderThread(boardSlug, threadId);
+    setTimeout(() => {
+      const last = document.querySelector('.post-card:last-of-type');
+      last?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  } else {
+    alert(data.error ?? 'Failed to post reply');
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+async function render() {
+  const { board, thread } = getRoute();
+  if (thread && board)    await renderThread(board, thread);
+  else if (board)         await renderBoard(board);
+  else                    await renderBoardList();
+}
+
+render();
+</script>
+</body>
+</html>

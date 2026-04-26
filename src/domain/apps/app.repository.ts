@@ -1,5 +1,6 @@
 import type { SQLQueryBindings } from "bun:sqlite";
 import { getDb } from "../../core/db/connection.ts";
+import { ensureForumBoards } from "../../core/db/seed.ts";
 import type { App, AppCategory, AppStatus, AppInsert, AppUpdate } from "./app.model.ts";
 
 export class AppRepository {
@@ -37,6 +38,7 @@ export class AppRepository {
       app.category, app.status, app.icon, app.accent, app.url,
       app.github_url, app.pct, app.sort_order, app.visible
     );
+    ensureForumBoards(); // auto-create board for this new app
     return this.findById(app.id)!;
   }
 

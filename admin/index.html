@@ -224,6 +224,7 @@
     <li><a href="#" class="active" onclick="showPage('dashboard',this)"><span class="icon">◈</span> Dashboard</a></li>
     <li><a href="#" onclick="showPage('apps',this)"><span class="icon">⚡</span> Apps</a></li>
     <li><a href="#" onclick="showPage('ai',this)"><span class="icon">🧠</span> AI Providers</a></li>
+    <li><a href="#" onclick="showPage('forum',this)"><span class="icon">💬</span> Forum</a></li>
     <li><a href="#" onclick="showPage('settings',this)"><span class="icon">⚙</span> Settings</a></li>
   </ul>
   <div class="sidebar-status">
@@ -328,6 +329,28 @@
           <div class="stat-n" id="usage-latency">—ms</div>
           <div class="stat-l">Avg Latency</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Forum ──────────────────────────────────────────────────────────── -->
+  <div class="page" id="page-forum">
+    <div style="padding:2rem">
+      <div class="sec-header">
+        <div class="sec-title">Forum</div>
+        <a href="/forum" target="_blank" class="btn btn-outline btn-sm">↗ View Forum</a>
+      </div>
+      <div id="forum-boards-list" style="margin-top:1rem">
+        <div style="color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem">Loading boards…</div>
+      </div>
+
+      <!-- Thread list panel (hidden until board selected) -->
+      <div id="forum-threads-panel" style="display:none;margin-top:2rem">
+        <div class="sec-header">
+          <div class="sec-title" id="forum-board-heading">Threads</div>
+          <button class="btn btn-outline btn-sm" onclick="closeForumBoard()">← Boards</button>
+        </div>
+        <div id="forum-threads-list" style="margin-top:.75rem"></div>
       </div>
     </div>
   </div>
@@ -495,11 +518,13 @@ function showPage(id, linkEl) {
     dashboard: 'Dashboard',
     apps: 'Apps',
     ai: 'AI Providers',
+    forum: 'Forum',
     settings: 'Settings',
   }[id] ?? id;
 
   if (id === 'apps')     renderAppsTable();
   if (id === 'ai')       refreshProviders();
+  if (id === 'forum')    loadForumBoards();
   if (id === 'settings') loadSettings();
   return false;
 }
@@ -727,7 +752,99 @@ async function saveSettings() {
   toast(ok ? '✓ Settings saved' : 'Error saving settings', ok ? 'ok' : 'err');
 }
 
-// ── Ecosystem Status ──────────────────────────────────────────────────────────
+// ── Forum (Admin) ─────────────────────────────────────────────────────────────
+let _forumBoards = [];
+let _activeBoardId = null;
+
+async function loadForumBoards() {
+  const { ok, data } = await api('/api/forum/boards');
+  if (!ok) return;
+  _forumBoards = data;
+
+  const el = document.getElementById('forum-boards-list');
+  if (!data.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:.78rem">No boards yet.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Board</th><th>Threads</th><th>Posts</th><th>Last Activity</th><th></th></tr></thead>
+    <tbody>${data.map(b => `<tr>
+      <td><span style="font-size:1rem;margin-right:.4rem">${b.app_icon??'📦'}</span><strong>${b.title}</strong><div class="td-mono" style="color:var(--muted)">${b.description}</div></td>
+      <td class="td-mono">${b.thread_count}</td>
+      <td class="td-mono">${b.post_count}</td>
+      <td class="td-mono" style="color:var(--muted)">${b.last_post_at ? relTime(b.last_post_at) : '—'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="openForumBoard('${b.id}','${b.title}')">Manage</button></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function openForumBoard(boardId, title) {
+  _activeBoardId = boardId;
+  document.getElementById('forum-board-heading').textContent = title;
+  document.getElementById('forum-boards-list').style.display = 'none';
+  document.getElementById('forum-threads-panel').style.display = '';
+  await loadForumThreads(boardId);
+}
+
+function closeForumBoard() {
+  _activeBoardId = null;
+  document.getElementById('forum-boards-list').style.display = '';
+  document.getElementById('forum-threads-panel').style.display = 'none';
+}
+
+async function loadForumThreads(boardId) {
+  const { ok, data } = await api(`/api/forum/boards/${boardId}`);
+  const el = document.getElementById('forum-threads-list');
+  if (!ok) { el.innerHTML = '<div style="color:var(--muted);font-size:.78rem">Failed to load threads.</div>'; return; }
+  const { threads } = data;
+  if (!threads.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-family:\'DM Mono\',monospace;font-size:.72rem">No threads yet.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Thread</th><th>Author</th><th>Replies</th><th>Last Post</th><th></th></tr></thead>
+    <tbody>${threads.map(t => `<tr>
+      <td>
+        ${t.pinned ? '<span style="color:var(--gold);font-size:.65rem">📌 </span>' : ''}
+        ${t.locked ? '<span style="color:var(--red);font-size:.65rem">🔒 </span>' : ''}
+        <strong>${t.title}</strong>
+      </td>
+      <td class="td-mono" style="color:var(--muted)">${t.author_name}</td>
+      <td class="td-mono">${t.reply_count}</td>
+      <td class="td-mono" style="color:var(--muted)">${relTime(t.last_post_at)}</td>
+      <td style="display:flex;gap:.3rem;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="forumTogglePin('${t.id}',${t.pinned})">${t.pinned?'Unpin':'Pin'}</button>
+        <button class="btn btn-outline btn-sm" onclick="forumToggleLock('${t.id}',${t.locked})">${t.locked?'Unlock':'Lock'}</button>
+        <button class="btn btn-outline btn-sm" style="border-color:var(--red);color:var(--red)" onclick="forumDeleteThread('${t.id}')">Delete</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function forumTogglePin(threadId, current) {
+  await api(`/api/forum/threads/${threadId}`, 'PUT', { pinned: current ? 0 : 1 });
+  if (_activeBoardId) loadForumThreads(_activeBoardId);
+}
+async function forumToggleLock(threadId, current) {
+  await api(`/api/forum/threads/${threadId}`, 'PUT', { locked: current ? 0 : 1 });
+  if (_activeBoardId) loadForumThreads(_activeBoardId);
+}
+async function forumDeleteThread(threadId) {
+  if (!confirm('Delete this thread and all its posts?')) return;
+  await api(`/api/forum/threads/${threadId}`, 'DELETE');
+  if (_activeBoardId) loadForumThreads(_activeBoardId);
+  toast('✓ Thread deleted');
+}
+
+function relTime(ts) {
+  const diff = Math.floor(Date.now()/1000) - ts;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  return `${Math.floor(diff/86400)}d ago`;
+}
+
+
 let _ecoInterval = null;
 
 async function refreshEcosystem() {

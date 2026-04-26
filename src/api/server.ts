@@ -5,6 +5,7 @@ import { handleApps }           from "./routes/apps.ts";
 import { handleStudio }         from "./routes/studio.ts";
 import { handleEcosystemStatus } from "./routes/ecosystem.ts";
 import { handleDockerStatus }   from "./routes/docker.ts";
+import { handleForum }          from "./routes/forum.ts";
 import { handleAIProviders }    from "../ai/routes/providers.ts";
 import { handleAIUsage }        from "../ai/routes/usage.ts";
 import { isAuthorized, handleAuthRoutes, purgeExpiredSessions } from "./middleware/auth.ts";
@@ -16,6 +17,7 @@ const ADMIN_DIR  = join(import.meta.dir, "../../admin");
 const PUBLIC_ROUTES: Record<string, string> = {
   "/":               "index.html",
   "/self-hosting":   "self-hosting.html",
+  "/forum":          "forum/index.html",
 };
 
 // Static route → file map for admin pages
@@ -54,6 +56,11 @@ export function createServer(): ReturnType<typeof Bun.serve> {
       // ── Public API ─────────────────────────────────────────────────────────
       if (path === "/api/sections.json" || path === "/api/sections") {
         return handleSections(req);
+      }
+
+      // Forum is semi-public: GETs open, writes open (name required), admin actions need auth
+      if (path.startsWith("/api/forum/")) {
+        return handleForum(req, path);
       }
 
       // ── Admin-gated API ────────────────────────────────────────────────────

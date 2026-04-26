@@ -103,12 +103,49 @@ export function runMigrations(db: Database): void {
       error         TEXT
     );
 
+    -- ─── Forum: Boards (1:1 with apps) ───────────────────────────────────────
+    CREATE TABLE IF NOT EXISTS forum_boards (
+      id           TEXT PRIMARY KEY,        -- same as app.id
+      app_id       TEXT NOT NULL UNIQUE REFERENCES apps(id),
+      title        TEXT NOT NULL,
+      description  TEXT DEFAULT '',
+      thread_count INTEGER DEFAULT 0,
+      post_count   INTEGER DEFAULT 0,
+      last_post_at INTEGER,
+      created_at   INTEGER DEFAULT (unixepoch())
+    );
+
+    -- ─── Forum: Threads ───────────────────────────────────────────────────────
+    CREATE TABLE IF NOT EXISTS forum_threads (
+      id           TEXT PRIMARY KEY,
+      board_id     TEXT NOT NULL REFERENCES forum_boards(id),
+      title        TEXT NOT NULL,
+      author_name  TEXT NOT NULL DEFAULT 'Anonymous',
+      pinned       INTEGER DEFAULT 0,
+      locked       INTEGER DEFAULT 0,
+      reply_count  INTEGER DEFAULT 0,
+      last_post_at INTEGER DEFAULT (unixepoch()),
+      created_at   INTEGER DEFAULT (unixepoch())
+    );
+
+    -- ─── Forum: Posts ─────────────────────────────────────────────────────────
+    CREATE TABLE IF NOT EXISTS forum_posts (
+      id          TEXT PRIMARY KEY,
+      thread_id   TEXT NOT NULL REFERENCES forum_threads(id),
+      author_name TEXT NOT NULL DEFAULT 'Anonymous',
+      body        TEXT NOT NULL,
+      created_at  INTEGER DEFAULT (unixepoch()),
+      updated_at  INTEGER DEFAULT (unixepoch())
+    );
+
     -- ─── Indexes ──────────────────────────────────────────────────────────────
-    CREATE INDEX IF NOT EXISTS idx_apps_category   ON apps(category);
-    CREATE INDEX IF NOT EXISTS idx_apps_status     ON apps(status);
-    CREATE INDEX IF NOT EXISTS idx_apps_sort       ON apps(sort_order);
-    CREATE INDEX IF NOT EXISTS idx_ai_usage_ts     ON ai_usage_log(ts);
-    CREATE INDEX IF NOT EXISTS idx_ai_usage_op     ON ai_usage_log(operation);
-    CREATE INDEX IF NOT EXISTS idx_ai_usage_prov   ON ai_usage_log(provider_used);
+    CREATE INDEX IF NOT EXISTS idx_apps_category      ON apps(category);
+    CREATE INDEX IF NOT EXISTS idx_apps_status        ON apps(status);
+    CREATE INDEX IF NOT EXISTS idx_apps_sort          ON apps(sort_order);
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_ts        ON ai_usage_log(ts);
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_op        ON ai_usage_log(operation);
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_prov      ON ai_usage_log(provider_used);
+    CREATE INDEX IF NOT EXISTS idx_forum_threads_board ON forum_threads(board_id, pinned DESC, last_post_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_forum_posts_thread  ON forum_posts(thread_id, created_at ASC);
   `);
 }

@@ -1,5 +1,5 @@
 import { getDb } from "./core/db/connection.ts";
-import { seed }   from "./core/db/seed.ts";
+import { seed, ensureForumBoards } from "./core/db/seed.ts";
 import { createServer }     from "./api/server.ts";
 import { initModelRouter }  from "./ai/ModelRouter.ts";
 
@@ -11,6 +11,9 @@ const appCount = (db.query<{ c: number }, []>("SELECT COUNT(*) as c FROM apps").
 if (appCount === 0) {
   console.log("[rastacamp] Fresh install — seeding database...");
   seed();
+} else {
+  // Ensure forum boards exist for all apps (idempotent, handles new apps added later)
+  ensureForumBoards();
 }
 
 // Start HTTP server

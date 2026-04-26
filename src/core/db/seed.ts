@@ -123,7 +123,28 @@ export function seed(): void {
   insertProvider.run("lmstudio", process.env.LMSTUDIO_URL ?? "http://localhost:1234");
   insertProvider.run("anthropic", "https://api.anthropic.com");
 
-  console.log("[seed] ✓ Categories, statuses, apps, studio_meta, AI providers seeded");
+  // ─── Forum Boards (one per app, idempotent) ──────────────────────────────────
+  ensureForumBoards();
+
+  console.log("[seed] ✓ Categories, statuses, apps, studio_meta, AI providers, forum boards seeded");
+}
+
+/** Creates a forum_board for every app that doesn't have one yet. Safe to call any time. */
+export function ensureForumBoards(): void {
+  const db = getDb();
+  const apps = db.query<{ id: string; name: string; tagline: string }, []>(
+    "SELECT id, name, tagline FROM apps WHERE id NOT IN (SELECT app_id FROM forum_boards)"
+  ).all();
+
+  const insert = db.prepare(
+    "INSERT OR IGNORE INTO forum_boards (id, app_id, title, description) VALUES (?, ?, ?, ?)"
+  );
+  for (const app of apps) {
+    insert.run(app.id, app.id, app.name, app.tagline);
+  }
+  if (apps.length) {
+    console.log(`[forum] ✓ Created ${apps.length} board(s) for new apps`);
+  }
 }
 
 // Run directly: bun run src/core/db/seed.ts
