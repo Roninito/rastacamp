@@ -94,8 +94,11 @@
     .card-name { position:relative;z-index:1;font-size:1.75rem;font-weight:800;letter-spacing:-.02em;line-height:1;margin-bottom:.5rem; }
     .card-tagline { position:relative;z-index:1;font-size:.85rem;line-height:1.5;margin-bottom:1rem; }
     .card-desc { position:relative;z-index:1;font-size:.78rem;line-height:1.65;flex:1;margin-bottom:1.5rem;color:#666; }
-    .card-footer { position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:1rem;margin-top:auto; }
+    .card-footer { position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-top:1rem;margin-top:auto;flex-wrap:wrap; }
     .card-url { font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.06em;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:200px; }
+    .card-footer-end { display:flex;align-items:center;gap:.5rem;margin-left:auto;flex-shrink:0; }
+    .card-store { font-family:'Syne',sans-serif;font-weight:700;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;padding:.4rem .75rem;border:1px solid color-mix(in srgb,var(--app-accent) 45%,transparent);color:var(--app-accent);cursor:none;transition:border-color .2s,transform .15s;position:relative;z-index:2; }
+    .card-store:hover { border-color:var(--app-accent);transform:translateY(-1px); }
     .card-status { font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.18rem .5rem;flex-shrink:0; }
 
     /* Category dividers */
@@ -265,7 +268,7 @@ let mx=0,my=0,rx=0,ry=0;
 document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
 (function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);})();
 function bindCursor(){
-  document.querySelectorAll('a,button,.app-card').forEach(el=>{
+  document.querySelectorAll('a,button,.app-card,.card-store').forEach(el=>{
     el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5)';cur.style.background='var(--green)';ring.style.borderColor='var(--green)';});
     el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';cur.style.background='var(--gold)';ring.style.borderColor='var(--gold)';});
   });
@@ -307,18 +310,55 @@ function renderOverlay(theme){
   return '';
 }
 
+// Apps on Google Play (same as CampFiya games section)
+const PLAY_STORE_BY_SLUG={
+  terrorwell:'https://play.google.com/store/apps/details?id=com.djudo.terrorwell',
+  quotes:'https://play.google.com/store/apps/details?id=com.lifeforgestudios.quotesapp',
+  '7days':'https://play.google.com/store/apps/details?id=com.rastacamp.sevendays',
+  ascension:'https://play.google.com/store/apps/details?id=com.rastacamp.ascension',
+};
+
+function bindStoreButtons(){
+  document.querySelectorAll('.card-store').forEach(el=>{
+    const open=()=>window.open(el.dataset.href,'_blank','noopener');
+    el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open();});
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();open();}
+    });
+  });
+}
+
+// ── THEME DEFAULTS (fallback for missing theme data)
+function getAppTheme(app){
+  return app.theme||{
+    aesthetic:'minimal-dark',
+    overlay:'grain',
+    accent:app.accent||'#F5C518',
+    bg:'#0f0f0f',
+    text:'#F2EDE4',
+    muted:'#666',
+    border:'#1e1e1e',
+    font_display:'Playfair Display',
+    font_body:'DM Mono',
+    font_google:'Playfair+Display|DM+Mono'
+  };
+}
+
 // ── CARD RENDERER
 function renderCard(app,sections){
-  const t=app.theme;
+  const t=getAppTheme(app);
   const cat=sections.categories[app.category];
   const st=sections.statuses[app.status];
   const nameFont=`'${t.font_display}','Syne',sans-serif`;
   const bodyFont=`'${t.font_body}','DM Mono',monospace`;
+  const storeUrl=PLAY_STORE_BY_SLUG[app.slug];
+  const storeBtn=storeUrl
+    ? `<span class="card-store" role="link" tabindex="0" data-href="${storeUrl}">Google Play</span>`
+    : '';
 
-  // card bg — radial accent glow for dark cards, plain for light
   const lightAesthetics=['civic-modernist','organic-luxe'];
   const isLight=lightAesthetics.includes(t.aesthetic);
-  const bgExtra = !isLight ? `background-image:radial-gradient(ellipse at 100% 0%,${t.accent}0d 0%,transparent 55%);` : '';
+  const bgExtra=!isLight?`background-image:radial-gradient(ellipse at 100% 0%,${t.accent}0d 0%,transparent 55%);`:'';
 
   const style=[
     `background-color:${t.bg};`,
@@ -328,7 +368,7 @@ function renderCard(app,sections){
   ].join('');
 
   return `
-<a href="${app.url}" class="app-card" data-category="${app.category}" data-slug="${app.slug}"
+<a href="${app.url||'#'}" class="app-card" data-category="${app.category}" data-slug="${app.slug}"
    style="${style}" target="_blank" rel="noopener">
   ${renderOverlay(t)}
   <div class="card-cat" style="background:${cat.color}1a;color:${cat.color}">${cat.label}</div>
@@ -337,8 +377,11 @@ function renderCard(app,sections){
   <div class="card-tagline" style="color:${t.muted}">${app.tagline}</div>
   <div class="card-desc">${app.description}</div>
   <div class="card-footer" style="border-top:1px solid ${t.border}">
-    <div class="card-url" style="color:${t.muted};font-family:${bodyFont}">${app.url.replace('https://','')}</div>
-    <div class="card-status" style="background:${st.color}1a;color:${st.color}">${st.label}</div>
+    <div class="card-url" style="color:${t.muted};font-family:${bodyFont}">${(app.url||'').replace('https://','')}</div>
+    <div class="card-footer-end">
+      ${storeBtn}
+      <div class="card-status" style="background:${st.color}1a;color:${st.color}">${st.label}</div>
+    </div>
   </div>
 </a>`;
 }
@@ -413,11 +456,16 @@ function buildFooter(apps,sections){
     return;
   }
   const apps=sections.apps;
+  apps.forEach(app=>{
+    app.theme=getAppTheme(app);
+    app.full_name=app.name;
+  });
   loadFonts(apps);
   buildTicker(apps);
   buildHeroStats(apps,sections);
   buildGrid(apps,sections);
   buildFooter(apps,sections);
+  bindStoreButtons();
   document.querySelector('#filterCount span').textContent=apps.length;
   document.getElementById('loading').style.display='none';
   document.getElementById('apps-grid').style.display='grid';
